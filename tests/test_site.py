@@ -126,3 +126,32 @@ def test_symlinked_chart_is_not_followed(lab, tmp_path_factory):
     (d / "results" / "accuracy.png").symlink_to(secret)
     build_site(lab / "experiments", lab / "site")
     assert not (lab / "site" / "posts" / "2026-12-06-x" / "results" / "accuracy.png").exists()
+
+
+def test_research_and_log_are_their_own_pages(lab):
+    for day in range(1, 6):
+        make(lab, f"2026-12-0{day}-post-{day}", DONE.format(body=f"Post {day}."))
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+
+    log = (out / "log.html").read_text()
+    for day in range(1, 6):
+        assert f"posts/2026-12-0{day}-post-{day}/index.html" in log
+    assert log.index("post-5") < log.index("post-1")
+    assert 'class="active" href="log.html"' in log
+
+    research = (out / "research.html").read_text()
+    assert "Interpretability" in research and 'class="active" href="research.html"' in research
+
+    index = (out / "index.html").read_text()
+    assert index.count("posts/2026-12-0") == 3  # homepage previews only the latest three
+    assert 'href="log.html"' in index and 'href="research.html"' in index
+
+    post = (out / "posts" / "2026-12-05-post-5" / "index.html").read_text()
+    assert 'href="../../log.html"' in post
+
+
+def test_empty_log_page_is_friendly(lab):
+    (lab / "experiments").mkdir()
+    build_site(lab / "experiments", lab / "site")
+    assert "No finished experiments yet" in (lab / "site" / "log.html").read_text()

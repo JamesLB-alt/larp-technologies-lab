@@ -84,8 +84,14 @@ def parse_experiment(folder: Path) -> Post | None:
     )
 
 
-def _page(title: str, root: str, main: str, description: str) -> str:
+TABS = [("About", "index.html#about"), ("Research", "research.html"), ("Log", "log.html"), ("FAQ", "index.html#faq")]
+
+
+def _page(title: str, root: str, main: str, description: str, active: str = "") -> str:
     e = html.escape
+    nav = "".join(
+        f'<a{" class=\"active\"" if label == active else ""} href="{root}{href}">{label}</a>' for label, href in TABS
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -101,10 +107,7 @@ def _page(title: str, root: str, main: str, description: str) -> str:
 <body>
 <header class="top">
   <a class="brand" href="{root}index.html"><img src="{root}logo.svg" alt="">LARP</a>
-  <nav class="nav">
-    <a href="{root}index.html#about">About</a><a href="{root}index.html#research">Research</a>
-    <a href="{root}index.html#log">Log</a><a href="{root}index.html#faq">FAQ</a>
-  </nav>
+  <nav class="nav">{nav}</nav>
 </header>
 {main}
 <footer><span>© {date.today().year} {NAME}</span><span>Not a real company. Probably.</span><span>Built on one laptop.</span></footer>
@@ -114,10 +117,25 @@ def _page(title: str, root: str, main: str, description: str) -> str:
 
 
 AREAS = [
-    ("Evals", "Figuring out whether a model is actually good, or just good at sounding good."),
-    ("Small models", "What can a model that fits on a laptop really do? More than you'd think. Less than it claims."),
-    ("Interpretability", "Opening the box and poking the neurons to see which ones yelp."),
-    ("Whatever's next", "The lab's charter is “whatever got interesting this week.” This box is always open."),
+    ("Evals", "Figuring out whether a model is actually good, or just good at sounding good.",
+     "Most of AI research is measurement. Before asking “did it get better?” you have to decide what "
+     "“better” means, and that decision quietly sets every number you report. Here we build the tests "
+     "first and argue about them a lot."),
+    ("Small models", "What can a model that fits on a laptop really do? More than you'd think. Less than it claims.",
+     "Everything here runs on one Mac with 24 GB of memory, so the subjects are models up to about 8 billion "
+     "parameters. Small models are cheap to poke, quick to retrain, and honest about where reasoning breaks down."),
+    ("Interpretability", "Opening the box and poking the neurons to see which ones yelp.",
+     "Behaviour tells you what a model does. Looking at its activations tells you why. Small models are the right "
+     "size for this: you can actually read what's inside."),
+    ("Whatever's next", "The lab's charter is “whatever got interesting this week.” This box is always open.",
+     "New topic, new folder, same method. If a question is interesting and fits on a laptop, it qualifies."),
+]
+METHOD = [
+    ("Question", "Something specific enough to be answered by an experiment."),
+    ("Hypothesis", "Written down before anything runs. A hypothesis you can't be wrong about isn't one."),
+    ("Experiment", "Same data, same settings, one thing changed at a time. Every run is logged."),
+    ("Measure", "Decide what counts as right before looking at the answers, not after."),
+    ("Write it up", "Especially the part that didn't go to plan. That's usually the interesting part."),
 ]
 FAQ = [
     ("Is this a real lab?", "It has a command-line tool, a database, a logo and a website. You decide."),
@@ -127,24 +145,35 @@ FAQ = [
      "Beyond that: no, and please don't cite us."),
     ("Can I join?", "It's a one-person lab for now. Hiring freeze is self-imposed. Also I'm broke."),
 ]
+EMPTY_LOG = '<p class="empty">No finished experiments yet. The lab is thinking. (Or procrastinating.)</p>'
+HOME_POSTS = 3
+
+
+def _log_list(posts: list[Post], prefix: str = "") -> str:
+    e = html.escape
+    if not posts:
+        return EMPTY_LOG
+    rows = "".join(
+        f'<li><a href="{prefix}posts/{p.slug}/index.html"><span class="meta">{p.date.strftime("%b %d, %Y").upper()} · '
+        f'{p.read_minutes} MIN READ</span><span class="title">{e(p.title)}</span><span class="arrow">→</span></a></li>'
+        for p in posts
+    )
+    return f'<ul class="log">{rows}</ul>'
+
+
+def _areas_grid() -> str:
+    e = html.escape
+    return '<div class="areas">' + "".join(
+        f'<div class="area"><span class="n">{i:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></div>'
+        for i, (t, d, _) in enumerate(AREAS, 1)
+    ) + "</div>"
 
 
 def _index(posts: list[Post]) -> str:
     e = html.escape
-    areas = "".join(
-        f'<div class="area"><span class="n">{i:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></div>'
-        for i, (t, d) in enumerate(AREAS, 1)
-    )
-    if posts:
-        rows = "".join(
-            f'<li><a href="posts/{p.slug}/index.html"><span class="meta">{p.date.strftime("%b %d, %Y").upper()} · '
-            f'{p.read_minutes} MIN READ</span><span class="title">{e(p.title)}</span><span class="arrow">→</span></a></li>'
-            for p in posts
-        )
-        log = f'<ul class="log">{rows}</ul>'
-    else:
-        log = '<p class="empty">No finished experiments yet. The lab is thinking. (Or procrastinating.)</p>'
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in FAQ)
+    more = f'<a class="more" href="log.html">All posts ({len(posts)}) →</a>' if len(posts) > HOME_POSTS else (
+        '<a class="more" href="log.html">Research log →</a>' if posts else "")
     main = f"""<main>
 <section class="hero" aria-label="{NAME}">
   <canvas id="sphere" aria-hidden="true"></canvas>
@@ -160,12 +189,12 @@ def _index(posts: list[Post]) -> str:
   Then we measure, and write up what surprised us. Sometimes the hypothesis survives.</p>
 </section>
 <section id="research">
-  <p class="label">(02) What we poke at</p>
-  <div class="areas">{areas}</div>
+  <div class="label-row"><p class="label">(02) What we poke at</p><a class="more" href="research.html">Our research →</a></div>
+  {_areas_grid()}
 </section>
 <section id="log">
-  <p class="label">(03) Research log</p>
-  {log}
+  <div class="label-row"><p class="label">(03) Latest from the log</p>{more}</div>
+  {_log_list(posts[:HOME_POSTS])}
 </section>
 <section class="faq" id="faq">
   <p class="label">(04) FAQ</p>
@@ -176,15 +205,60 @@ def _index(posts: list[Post]) -> str:
     return _page(NAME, "", main, "Asking weird questions of small models, on one laptop, for fun.")
 
 
+def _research_page() -> str:
+    e = html.escape
+    areas = "".join(
+        f'<div class="area-row"><span class="n">{i:02d}</span><div><h2>{e(t)}</h2><p class="lead">{e(d)}</p>'
+        f'<p>{e(more)}</p></div></div>'
+        for i, (t, d, more) in enumerate(AREAS, 1)
+    )
+    method = "".join(
+        f'<li><span class="n">{i:02d}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>' for i, (t, d) in enumerate(METHOD, 1)
+    )
+    main = f"""<main class="page">
+<header class="page-head">
+  <p class="label">Research</p>
+  <h1>What we poke at, <em>and how.</em></h1>
+</header>
+<section class="tight">{areas}</section>
+<section>
+  <p class="label">The method</p>
+  <ol class="method">{method}</ol>
+</section>
+<section>
+  <a class="more big" href="log.html">Read the research log →</a>
+</section>
+</main>"""
+    return _page(f"Research · {NAME}", "", main, "The research areas and method of LARP Technologies Lab.", active="Research")
+
+
+def _log_page(posts: list[Post]) -> str:
+    years: dict[int, list[Post]] = {}
+    for p in posts:
+        years.setdefault(p.date.year, []).append(p)
+    body = "".join(
+        f'<section class="tight"><p class="label">{y}</p>{_log_list(ps)}</section>' for y, ps in years.items()
+    ) or f'<section class="tight">{EMPTY_LOG}</section>'
+    count = f"{len(posts)} finished experiment{'s' if len(posts) != 1 else ''}"
+    main = f"""<main class="page">
+<header class="page-head">
+  <p class="label">Research log · {count}</p>
+  <h1>Every experiment, <em>including the embarrassing ones.</em></h1>
+</header>
+{body}
+</main>"""
+    return _page(f"Research log · {NAME}", "", main, "Every finished LARP Technologies Lab experiment.", active="Log")
+
+
 def _post_page(p: Post) -> str:
     e = html.escape
     main = f"""<main class="post">
-  <a class="back" href="../../index.html#log">← Research log</a>
+  <a class="back" href="../../log.html">← Research log</a>
   <h1>{e(p.title)}</h1>
   <p class="meta">{p.date.strftime("%b %d, %Y").upper()} · {p.read_minutes} MIN READ</p>
   <article class="body">{p.html}</article>
 </main>"""
-    return _page(f"{p.title} · {NAME}", "../../", main, p.title)
+    return _page(f"{p.title} · {NAME}", "../../", main, p.title, active="Log")
 
 
 def build_site(experiments: Path = EXPERIMENTS, out: Path = SITE_DIR) -> list[Post]:
@@ -202,6 +276,8 @@ def build_site(experiments: Path = EXPERIMENTS, out: Path = SITE_DIR) -> list[Po
     for name in ("style.css", "sphere.js", "logo.svg"):
         (out / name).write_text((assets / name).read_text())
     (out / "index.html").write_text(_index(posts))
+    (out / "research.html").write_text(_research_page())
+    (out / "log.html").write_text(_log_page(posts))
     for p in posts:
         dest = out / "posts" / p.slug
         (dest / "results").mkdir(parents=True)

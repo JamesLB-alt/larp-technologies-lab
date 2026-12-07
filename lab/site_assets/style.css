@@ -76,8 +76,36 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
 figure { margin: 2rem 0; }
 
 @media (max-width: 720px) {
-  .nav { display: none; }
+  .nav { position: static; transform: none; gap: 1rem; }
+  .nav a { font-size: 11px; letter-spacing: 0.06em; }
+  .brand { font-size: 0; gap: 0; }
   .log a { grid-template-columns: 1fr; gap: 0.5rem; }
   .log .arrow { display: none; }
 }
 section { scroll-margin-top: 4rem; }
+
+/* tabs and sub-pages */
+.nav a.active { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.more { font: 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.more:hover { color: var(--fg); }
+.more.big { font-size: 14px; }
+.page { padding-top: 10rem; }
+.page-head { padding: 0 var(--pad); }
+.page-head h1 { margin: 0; max-width: 16ch; font-size: clamp(2.6rem, 7.5vw, 6.5rem); line-height: 0.95; letter-spacing: -0.04em; font-weight: 500; }
+.page-head h1 em { font-style: normal; color: var(--muted); }
+section.tight { padding-top: clamp(3.5rem, 8vw, 6rem); }
+.area-row { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; padding: 2.5rem 0; border-top: 1px solid var(--line); }
+.area-row:last-child { border-bottom: 1px solid var(--line); }
+.area-row .n, .method .n { font: 13px/1 var(--mono); color: var(--muted); padding-top: 0.6rem; }
+.area-row h2 { margin: 0 0 0.8rem; font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 500; letter-spacing: -0.03em; }
+.area-row p { margin: 0 0 0.8rem; max-width: 60ch; color: var(--muted); }
+.area-row p.lead { color: var(--fg); font-size: 1.15rem; }
+.method { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  border-top: 1px solid var(--line); }
+.method li { padding: 2rem 1.5rem 2.5rem 0; border-bottom: 1px solid var(--line); }
+.method h3 { margin: 3rem 0 0.6rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.02em; }
+.method p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 720px) { .area-row { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .method { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .method { grid-template-columns: 1fr; } }
