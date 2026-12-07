@@ -179,18 +179,27 @@ def test_nav_font_is_self_hosted_with_its_license(lab):
     assert 'url("fonts/SpaceMono-Regular.ttf")' in css and "googleapis" not in css
 
 
-def test_ask_a_question_links_to_the_form_safely(lab):
+def test_ask_links_follow_the_switch(lab, monkeypatch):
+    from lab import site
+
     (lab / "experiments").mkdir()
     out = lab / "site"
+    build_site(lab / "experiments", out)  # switched off: no trace of the form anywhere
+    for page in ("index.html", "log.html", "research.html"):
+        text = (out / page).read_text()
+        assert "docs.google.com" not in text and "Ask" not in text, page
+    assert "(04) FAQ" in (out / "index.html").read_text()
+
+    monkeypatch.setattr(site, "ASK_ENABLED", True)
     build_site(lab / "experiments", out)
-    assert QUESTION_FORM.startswith("https://example.com/question-form") and QUESTION_FORM.endswith("/viewform")
     for page in ("index.html", "log.html", "research.html"):
         text = (out / page).read_text()
         links = re.findall(r'<a [^>]*href="' + re.escape(QUESTION_FORM) + '"[^>]*>', text)
         assert links, page
         for a in links:
             assert 'rel="noopener noreferrer"' in a and 'target="_blank"' in a
-    assert "Ask the lab" in (out / "index.html").read_text()
+    index = (out / "index.html").read_text()
+    assert "Ask the lab" in index and "(05) FAQ" in index
 
 
 def test_deploy_ignores_secret_and_local_files(lab):
