@@ -32,6 +32,23 @@ class Surrogate:
         out = np.array(self.model(xs)).reshape(-1)
         return out * self.y_std + self.y_mean
 
+    def to_json(self, reference_X: np.ndarray) -> dict:
+        """Everything a browser needs to run this exact network, plus reference predictions to check it."""
+        layers = [{"W": np.array(m.weight).tolist(), "b": np.array(m.bias).tolist()}
+                  for m in self.model.layers if isinstance(m, nn.Linear)]
+        activation = next(name for name, cls in _ACTIVATIONS.items()
+                          if any(isinstance(m, cls) for m in self.model.layers))
+        return {
+            "activation": activation,
+            "layers": layers,
+            "x_mean": np.asarray(self.x_mean, dtype=float).tolist(),
+            "x_std": np.asarray(self.x_std, dtype=float).tolist(),
+            "y_mean": float(self.y_mean),
+            "y_std": float(self.y_std),
+            "reference": {"X": np.asarray(reference_X, dtype=float).tolist(),
+                          "pred": self.predict(reference_X).astype(float).tolist()},
+        }
+
 
 def train(X: np.ndarray, y: np.ndarray, hidden: int = 32, activation: str = "tanh",
           steps: int = 3000, lr: float = 1e-2, seed: int = 0) -> Surrogate:

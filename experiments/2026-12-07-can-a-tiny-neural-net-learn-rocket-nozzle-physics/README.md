@@ -31,7 +31,7 @@ Fixed before running:
 - How it is scored: RMSE, plus the share of cases where the error "matters", by my own rule in `judge.py`.
 
 ## Results
-One run (`f4c485e1`), 4,000 training cases at 0-40 km, 3,000 training steps, about 3 seconds on an M4.
+One run (`a5f125a0`), 4,000 training cases at 0-40 km, 3,000 training steps, about 3 seconds on an M4.
 
 | Test set | RMSE (C_F) | Cases where the error matters (> 0.02) | Hypothesis said |
 |---|---|---|---|

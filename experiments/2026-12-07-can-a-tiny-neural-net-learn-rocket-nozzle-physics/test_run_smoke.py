@@ -15,7 +15,13 @@ def test_rates_by_regime_skips_empty():
 def test_smoke_run(tmp_path, table_solver):
     db = tmp_path / "runs.db"
     m = main(n_train=300, n_test=100, steps=50, solver=table_solver,
-             matters_fn=lambda p, t: abs(p - t) > 0.05, results_dir=tmp_path, db=db)
+             matters_fn=lambda p, t: abs(p - t) > 0.05, results_dir=tmp_path, db=db,
+             interactive_dir=tmp_path / "interactive")
+    import json
+    sj = json.loads((tmp_path / "interactive" / "surrogate.json").read_text())
+    assert len(sj["reference"]["X"]) == 25 and len(sj["layers"]) == 3
+    rj = json.loads((tmp_path / "interactive" / "results.json").read_text())
+    assert rj["rmse_in"] == m["rmse_in"] and "run_id" not in rj and "config" in rj
     for k in ("rmse_in", "rmse_out", "matters_rate_in", "matters_rate_out"):
         assert math.isfinite(m[k])
     for name in ("nozzle_profile", "thrust_vs_altitude", "regime_map", "error_heatmap", "matters_by_regime"):

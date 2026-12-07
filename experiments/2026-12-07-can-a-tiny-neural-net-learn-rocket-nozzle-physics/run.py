@@ -82,8 +82,19 @@ def _charts(config: dict, model, solver, results_dir: Path) -> None:
     plots.error_heatmap(eps_grid, alt_grid, np.abs(pred - truth), tuple(config["train_alt_km"]), results_dir / "error_heatmap.png")
 
 
+def _export_for_browser(model, run_config: dict, metrics: dict, out: Path) -> None:
+    """The interactive lab page runs this exact network in the browser; reference points let it check itself."""
+    out.mkdir(exist_ok=True)
+    ref = np.array([[le, a] for le in (np.log10(2), 1.0, 1.5, 2.0, np.log10(200)) for a in (0, 20, 40, 60, 80)],
+                   dtype=np.float32)
+    (out / "surrogate.json").write_text(json.dumps(model.to_json(ref)))
+    public = {k: v for k, v in metrics.items() if k != "run_id"} | {"config": run_config}
+    (out / "results.json").write_text(json.dumps(public, indent=2))
+
+
 def main(n_train: int | None = None, n_test: int | None = None, steps: int | None = None,
-         solver=None, matters_fn=None, results_dir: Path = HERE / "results", db: Path = DEFAULT_DB) -> dict:
+         solver=None, matters_fn=None, results_dir: Path = HERE / "results", db: Path = DEFAULT_DB,
+         interactive_dir: Path = HERE / "interactive") -> dict:
     config = yaml.safe_load((HERE / "config.yaml").read_text())
     n_train = n_train or config["n_train"]
     n_test = n_test or config["n_test"]
@@ -111,6 +122,7 @@ def main(n_train: int | None = None, n_test: int | None = None, steps: int | Non
     metrics = flat | {"matters_by_regime_in": ev_in["by_regime"], "matters_by_regime_out": ev_out["by_regime"], "run_id": run_id}
     (results_dir / "metrics.json").write_text(json.dumps({"config": run_config, **metrics}, indent=2))
     _charts(config, model, solver, results_dir)
+    _export_for_browser(model, run_config, metrics, interactive_dir)
     plots.matters_by_regime(ev_in["by_regime"], ev_out["by_regime"], results_dir / "matters_by_regime.png")
     print(f"{run_id}  RMSE seen altitudes={flat['rmse_in']:.4f}  never-seen altitudes={flat['rmse_out']:.4f}  "
           f"matters: {flat['matters_rate_in']:.0%} vs {flat['matters_rate_out']:.0%}")
