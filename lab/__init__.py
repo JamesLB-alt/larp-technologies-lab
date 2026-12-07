@@ -1,4 +1,4 @@
-"""AI Lab: a local-only, safety-first research workspace.
+"""LARP Technologies: a local-only, safety-first research workspace.
 
 Importing this package locks the Hugging Face libraries down BEFORE they are
 imported (they read their settings once, at import time):
@@ -18,7 +18,7 @@ CACHE_DIR = LAB_ROOT / ".cache" / "hf"
 def _require_lab_python(version: tuple, prefix: str) -> None:
     if tuple(version[:2]) != (3, 12) or Path(prefix).resolve() != (LAB_ROOT / ".venv").resolve():
         raise RuntimeError(
-            "AI Lab must run in its own Python 3.12 environment. "
+            "LARP Technologies must run in its own Python 3.12 environment. "
             "Use `uv run lab ...` / `uv run python ...` inside ~/ai-lab."
         )
 

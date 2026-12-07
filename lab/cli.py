@@ -117,7 +117,7 @@ def _cmd_models(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="lab", description="Your local AI research lab.")
+    parser = argparse.ArgumentParser(prog="lab", description="LARP Technologies: your local AI research lab.")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("new", help="start an experiment from a question")
     p.add_argument("question")

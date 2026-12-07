@@ -1,4 +1,6 @@
-# AI Lab
+# LARP Technologies
+
+_An independent AI research lab, running entirely on this Mac._
 
 A personal research workspace for working like an applied scientist:
 **question -> hypothesis -> experiment -> measure -> write up what surprised you.**

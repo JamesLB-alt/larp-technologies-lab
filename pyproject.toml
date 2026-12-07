@@ -1,7 +1,7 @@
 [project]
 name = "lab"
 version = "0.1.0"
-description = "Personal AI research lab: local-only, safety-first"
+description = "LARP Technologies: personal AI research lab, local-only, safety-first"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mlx",
