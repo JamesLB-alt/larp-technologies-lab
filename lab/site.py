@@ -168,6 +168,9 @@ FAQ = [
     ("Are the results peer reviewed?", "Every experiment states its hypothesis before it runs, which is more than some papers do. "
      "Beyond that: no, and please don't cite us."),
     ("Can I join?", "It's a one-person lab for now. Hiring freeze is self-imposed. Also I'm broke."),
+    # A third item is a link (label, url) added after the answer. Everything else in the FAQ is plain text.
+    ("Can I contribute?", "Absolutely! The whole lab is open source. Got an idea for an experiment, spotted a bug, "
+     "or think my physics is wrong? Open a pull request and I'll read every one.", ("See the code on GitHub →", SOURCE_URL)),
 ]
 ASK_FAQ = ("How do I ask a question?", "Use the Ask button. It's a short Google Form: your question, plus a name if you want "
            "credit. No email, no sign-in.")
@@ -198,7 +201,14 @@ def _areas_grid() -> str:
 def _index(posts: list[Post]) -> str:
     e = html.escape
     faq_items = FAQ[:-1] + [ASK_FAQ] + FAQ[-1:] if ASK_ENABLED else FAQ
-    faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq_items)
+    def _answer(item):
+        text = e(item[1])
+        if len(item) == 3:
+            label, url = item[2]
+            text += f' <a href="{e(url)}" target="_blank" rel="noopener noreferrer">{e(label)}</a>'
+        return text
+
+    faq = "".join(f"<details><summary>{e(item[0])}</summary><p>{_answer(item)}</p></details>" for item in faq_items)
     ask = f"""<section class="ask-section" id="ask">
   <p class="label">(04) Ask the lab</p>
   <p class="statement">Got a question? <em>No question is too random.</em></p>
