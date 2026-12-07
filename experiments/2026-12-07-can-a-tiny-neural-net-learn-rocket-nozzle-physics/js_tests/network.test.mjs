@@ -1,0 +1,11 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SURROGATE } from "./ref.mjs";
+import { makeNetwork } from "../interactive/network.js";
+
+test("browser network reproduces the Python predictions", () => {
+  const net = makeNetwork(SURROGATE);
+  const { X, pred } = SURROGATE.reference;
+  assert.equal(X.length, 25);
+  X.forEach(([le, a], i) => assert.ok(Math.abs(net.predict(le, a) - pred[i]) < 1e-5, `point ${i}: ${net.predict(le, a)} vs ${pred[i]}`));
+});
