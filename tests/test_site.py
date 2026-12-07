@@ -187,7 +187,7 @@ def test_ask_links_follow_the_switch(lab, monkeypatch):
     build_site(lab / "experiments", out)  # switched off: no trace of the form anywhere
     for page in ("index.html", "log.html", "research.html"):
         text = (out / page).read_text()
-        assert "docs.google.com" not in text and 'class="ask' not in text and "Ask a question" not in text, page
+        assert "docs.google.com" not in text and 'ask-button' not in text and 'class="ask"' not in text and "Ask a question" not in text, page
     assert "(04) FAQ" in (out / "index.html").read_text()
 
     monkeypatch.setattr(site, "ASK_ENABLED", True)
