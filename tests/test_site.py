@@ -191,3 +191,10 @@ def test_ask_a_question_links_to_the_form_safely(lab):
         for a in links:
             assert 'rel="noopener noreferrer"' in a and 'target="_blank"' in a
     assert "Ask the lab" in (out / "index.html").read_text()
+
+
+def test_deploy_ignores_secret_and_local_files(lab):
+    (lab / "experiments").mkdir()
+    build_site(lab / "experiments", lab / "site")
+    ignored = (lab / "site" / ".vercelignore").read_text().split()
+    assert ".env*" in ignored and ".larp-site" in ignored
