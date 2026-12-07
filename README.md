@@ -1,4 +1,4 @@
-# LARP Technologies
+# LARP Technologies Lab
 
 _An independent AI research lab, running entirely on this Mac._
 

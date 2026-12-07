@@ -1,7 +1,7 @@
 [project]
 name = "lab"
 version = "0.1.0"
-description = "LARP Technologies: personal AI research lab, local-only, safety-first"
+description = "LARP Technologies Lab: personal AI research lab, local-only, safety-first"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mlx",
@@ -11,6 +11,7 @@ dependencies = [
     "pyyaml",
     "rich",
     "matplotlib",
+    "markdown>=3.11.4",
 ]
 
 [project.scripts]
