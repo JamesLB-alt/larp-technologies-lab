@@ -63,5 +63,8 @@ brew uninstall uv
 rm -rf ~/.cache/uv
 ```
 
+## Contributing
+Suggestions are welcome as pull requests. See `CONTRIBUTING.md`.
+
 ## Licence
 MIT. See `LICENSE`.
