@@ -106,8 +106,11 @@ def test_generate_passes_max_tokens(monkeypatch):
     assert models.generate(None, tok, "hi", max_tokens=7) == "out" and seen["max_tokens"] == 7
 
 
-def test_remove_cached_deletes_real_weights_not_just_links(monkeypatch):
+def test_remove_cached_deletes_real_weights_not_just_links(monkeypatch, tmp_path):
     import huggingface_hub
+
+    (tmp_path / "hub").mkdir()  # a temporary cache, so the test also passes where no model was ever downloaded
+    monkeypatch.setattr(models, "CACHE_DIR", tmp_path)
 
     executed = []
     strategy = types.SimpleNamespace(expected_freed_size=123, execute=lambda: executed.append(True))
@@ -171,6 +174,9 @@ def test_template_junk_files_are_ignored(tmp_path, monkeypatch):
 
 def test_local_path_finds_pinned_download_without_network(monkeypatch, tmp_path):
     import huggingface_hub
+
+    (tmp_path / "hub").mkdir()
+    monkeypatch.setattr(models, "CACHE_DIR", tmp_path)
 
     rev = lambda name, when, files: types.SimpleNamespace(
         snapshot_path=tmp_path / name, last_modified=when, files=[types.SimpleNamespace(file_name=f) for f in files])
