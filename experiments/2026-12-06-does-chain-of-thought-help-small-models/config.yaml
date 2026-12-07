@@ -1,0 +1,13 @@
+# The 2x2 grid: every model is run with every prompt style on the same problems.
+models:
+  - mlx-community/Qwen2.5-0.5B-Instruct-4bit
+  - mlx-community/Qwen2.5-1.5B-Instruct-4bit
+prompts:
+  direct:
+    suffix: " Answer with only the number."
+    max_tokens: 32
+  cot:
+    suffix: " Think step by step, then give the final answer on the last line as 'Answer: <number>'."
+    max_tokens: 256
+n: 100
+seed: 0
