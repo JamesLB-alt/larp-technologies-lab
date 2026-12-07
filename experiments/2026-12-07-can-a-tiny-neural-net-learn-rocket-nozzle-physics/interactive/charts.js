@@ -64,6 +64,8 @@ export function lineChart(host, opts) {
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img" });
   host.replaceChildren(svg);
   let state = opts;
+  let hover = null; // the current render's hover group; one leave listener serves every render
+  svg.addEventListener("pointerleave", () => hover?.setAttribute("visibility", "hidden"));
   const render = () => {
     svg.replaceChildren();
     const { series, xLabel, yLabel, marker } = state;
@@ -89,7 +91,7 @@ export function lineChart(host, opts) {
       el("text", { x: lx + 28, y: ly + 4, class: "legend" }, svg).textContent = s.name;
     });
     if (marker !== undefined) el("line", { x1: x(marker), x2: x(marker), y1: M.t, y2: H - M.b, class: "marker" }, svg);
-    const hover = el("g", { class: "hover", visibility: "hidden" }, svg);
+    hover = el("g", { class: "hover", visibility: "hidden" }, svg);
     const vline = el("line", { y1: M.t, y2: H - M.b }, hover);
     const dots = series.map(() => el("circle", { r: 3.5 }, hover));
     const box = el("text", { y: M.t + 12, class: "readout" }, hover);
@@ -110,7 +112,6 @@ export function lineChart(host, opts) {
         box.setAttribute("x", px > W / 2 ? px - 8 : px + 8);
         box.setAttribute("text-anchor", px > W / 2 ? "end" : "start");
       });
-    svg.addEventListener("pointerleave", () => hover.setAttribute("visibility", "hidden"));
   };
   render();
   return { update: (o) => { state = { ...state, ...o }; render(); } };

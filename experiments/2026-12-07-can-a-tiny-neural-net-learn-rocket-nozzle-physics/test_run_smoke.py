@@ -22,6 +22,8 @@ def test_smoke_run(tmp_path, table_solver):
     assert len(sj["reference"]["X"]) == 25 and len(sj["layers"]) == 3
     rj = json.loads((tmp_path / "interactive" / "results.json").read_text())
     assert rj["rmse_in"] == m["rmse_in"] and "run_id" not in rj and "config" in rj
+    # the lab page draws its "trained here" band from these, so they must be published
+    assert rj["config"]["train_alt_km"] == [0, 40] and rj["config"]["extrap_alt_km"] == [40, 80]
     for k in ("rmse_in", "rmse_out", "matters_rate_in", "matters_rate_out"):
         assert math.isfinite(m[k])
     for name in ("nozzle_profile", "thrust_vs_altitude", "regime_map", "error_heatmap", "matters_by_regime"):

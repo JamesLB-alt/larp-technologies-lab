@@ -2,8 +2,8 @@
 // Everything runs in your browser: the 1D physics, the semi-empirical plume, and the actual trained network.
 import { NozzleView } from "./render3d.js";
 import * as P from "./physics.js";
-import { plumeState } from "./plume.js";
-import { makeNetwork } from "./network.js";
+import { diamondsText, plumeState } from "./plume.js";
+import { altitudeRanges, makeNetwork } from "./network.js";
 import { bars, heatmap, lineChart, logScale } from "./charts.js";
 
 const TOL = 0.02; // judge.py: off by more than this counts as a real miss
@@ -39,12 +39,12 @@ async function main() {
     ["surrogate.json", "results.json"].map((f) => fetch(f).then((r) => (r.ok ? r.json() : Promise.reject(new Error(f))))),
   );
   const net = makeNetwork(surrogate);
-  const trainTop = results.config?.train_alt_km?.[1] ?? 40;
+  const { trainTop, top: altTop } = altitudeRanges(results);
   const state = { eps: 16, alt: 0, cutaway: false };
 
   // ---------- controls ----------
   const epsInput = h("input", { type: "range", min: 0, max: SLIDER, step: 1, value: Math.round(epsScale(state.eps)), "aria-label": "nozzle size" });
-  const altInput = h("input", { type: "range", min: 0, max: 80, step: 0.5, value: state.alt, "aria-label": "altitude in km" });
+  const altInput = h("input", { type: "range", min: 0, max: altTop, step: 0.5, value: state.alt, "aria-label": "altitude in km" });
   const epsOut = h("output"), altOut = h("output");
   const cut = h("button", { type: "button", class: "lab-btn", "aria-pressed": "false", text: "Cutaway" });
   const presets = [["Sea-level nozzle", 16], ["Vacuum nozzle", 160]].map(([label, e]) => {
@@ -73,17 +73,17 @@ async function main() {
   const view = new NozzleView(document.getElementById("lab-canvas"), { reducedMotion: reduced });
 
   // ---------- charts in the write-up ----------
-  const altKm = Array.from({ length: 161 }, (_, i) => i / 2);
+  const altKm = Array.from({ length: 161 }, (_, i) => (altTop * i) / 160);
   const thrust = replaceImage("thrust_vs_altitude.png", "Live: thrust coefficient over the climb for the nozzle on the left. Solid = physics, dashed = the trained network. Shaded = altitudes the network never saw.");
   let thrustChart;
   const thrustSeries = () => [
     { name: "physics", short: "physics", xs: altKm, ys: altKm.map((a) => P.thrustCoefficient(state.eps, a * 1000)) },
     { name: "network", short: "network", xs: altKm, ys: altKm.map((a) => net.predict(Math.log10(state.eps), a)), dashed: true },
   ];
-  if (thrust) thrustChart = lineChart(thrust.host, { series: thrustSeries(), xLabel: "altitude (km)", yLabel: "thrust coefficient", band: [trainTop, 80], marker: state.alt });
+  if (thrust) thrustChart = lineChart(thrust.host, { series: thrustSeries(), xLabel: "altitude (km)", yLabel: "thrust coefficient", band: [trainTop, altTop], marker: state.alt });
 
   const epsGrid = Array.from({ length: 48 }, (_, i) => EPS_MIN * (EPS_MAX / EPS_MIN) ** (i / 47));
-  const altGrid = Array.from({ length: 48 }, (_, i) => (80 * i) / 47);
+  const altGrid = Array.from({ length: 48 }, (_, i) => (altTop * i) / 47);
   const truth = altGrid.map((a) => epsGrid.map((e) => P.thrustCoefficient(e, a * 1000)));
   const pick = (e, a) => set({ eps: e, alt: Math.round(a * 2) / 2 });
 
@@ -134,7 +134,7 @@ async function main() {
     groups: REGIMES.map((r) => REGIME_TEXT[r]),
     series: [
       { name: `0–${trainTop} km (seen)`, values: REGIMES.map((r) => results.matters_by_regime_in?.[r]) },
-      { name: `${trainTop}–80 km (never seen)`, values: REGIMES.map((r) => results.matters_by_regime_out?.[r]) },
+      { name: `${trainTop}–${altTop} km (never seen)`, values: REGIMES.map((r) => results.matters_by_regime_out?.[r]) },
     ],
     yLabel: "share that matters",
   });
@@ -163,8 +163,7 @@ async function main() {
     readout.nn.textContent = nn.toFixed(3);
     readout.err.textContent = `${nn - cf >= 0 ? "+" : "−"}${Math.abs(nn - cf).toFixed(3)} ${Math.abs(nn - cf) > TOL ? "· matters" : "· fine"}`;
     readout.err.className = Math.abs(nn - cf) > TOL ? "bad" : "";
-    const apart = st.spacing / Math.sqrt(state.eps);
-    readout.plume.textContent = apart > 60 ? "none: air too thin" : `every ${apart.toFixed(1)} exit radii`;
+    readout.plume.textContent = diamondsText(st, state.eps);
     if (state.alt > trainTop) readout.nn.textContent += " (never trained up here)";
 
     if (thrustChart) state.eps !== lastEps ? thrustChart.update({ series: thrustSeries(), marker: state.alt }) : thrustChart.update({ marker: state.alt });

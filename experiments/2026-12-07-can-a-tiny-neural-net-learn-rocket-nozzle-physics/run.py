@@ -117,12 +117,14 @@ def main(n_train: int | None = None, n_test: int | None = None, steps: int | Non
     run_config = {k: config[k] for k in ("gamma", "chamber_pressure_pa", "hidden", "activation", "lr", "seed")} | {
         "n_train": n_train, "n_test": n_test, "steps": steps}
     run_id = log_run(EXPERIMENT, run_config, flat, db=db)
+    # The lab page draws its "trained here" band from these.
+    browser_config = run_config | {k: list(config[k]) for k in ("train_alt_km", "extrap_alt_km")}
 
     results_dir.mkdir(exist_ok=True)
     metrics = flat | {"matters_by_regime_in": ev_in["by_regime"], "matters_by_regime_out": ev_out["by_regime"], "run_id": run_id}
     (results_dir / "metrics.json").write_text(json.dumps({"config": run_config, **metrics}, indent=2))
     _charts(config, model, solver, results_dir)
-    _export_for_browser(model, run_config, metrics, interactive_dir)
+    _export_for_browser(model, browser_config, metrics, interactive_dir)
     plots.matters_by_regime(ev_in["by_regime"], ev_out["by_regime"], results_dir / "matters_by_regime.png")
     print(f"{run_id}  RMSE seen altitudes={flat['rmse_in']:.4f}  never-seen altitudes={flat['rmse_out']:.4f}  "
           f"matters: {flat['matters_rate_in']:.0%} vs {flat['matters_rate_out']:.0%}")

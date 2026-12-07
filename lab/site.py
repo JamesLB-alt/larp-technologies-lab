@@ -54,7 +54,8 @@ def _interactive_files(folder: Path) -> list[Path]:
     i = folder / "interactive"
     if not i.is_dir() or i.is_symlink() or not (i / "lab.js").is_file() or (i / "lab.js").is_symlink():
         return []
-    files = sorted(p for p in i.iterdir() if p.suffix in _INTERACTIVE and p.is_file() and not p.is_symlink())
+    files = sorted(p for p in i.iterdir()
+                   if p.suffix in _INTERACTIVE and not p.name.startswith(".") and p.is_file() and not p.is_symlink())
     if sum(p.stat().st_size for p in files) > _INTERACTIVE_MAX:
         raise ValueError(f"{i} is over 1 MB of .js/.json/.css; refusing to publish it")
     return files

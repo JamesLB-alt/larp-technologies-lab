@@ -246,7 +246,8 @@ def test_no_lab_page_without_lab_js(lab):
 def test_only_whitelisted_interactive_files_are_published(lab, tmp_path_factory):
     d = make(lab / "x", "2026-12-07-nozzle", DONE.format(body=""))
     i = _interactive(d, {"lab.js": b"", "evil.html": b"<script>", "pic.svg": b"<svg onload=x>",
-                         "notes.md": b"private", "run.py": b"import os"})
+                         "notes.md": b"private", "run.py": b"import os",
+                         ".secrets.json": b'{"token": "nope"}', "._lab.js": b"", ".env.json": b"{}"})
     (i / "sub").mkdir()
     (i / "sub" / "x.js").write_bytes(b"")
     secret = tmp_path_factory.mktemp("outside") / "secret.json"

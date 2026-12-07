@@ -21,6 +21,14 @@
     "seed": 0,
     "n_train": 4000,
     "n_test": 1000,
-    "steps": 3000
+    "steps": 3000,
+    "train_alt_km": [
+      0,
+      40
+    ],
+    "extrap_alt_km": [
+      40,
+      80
+    ]
   }
 }

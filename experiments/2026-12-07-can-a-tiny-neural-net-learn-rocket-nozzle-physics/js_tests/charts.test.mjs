@@ -33,3 +33,34 @@ test("log ticks thin out to powers of ten over many decades", () => {
   const t = logTicks(1, 1e7).filter((v, i, a) => a.length < 8 || String(v)[0] === "1");
   assert.deepEqual(t, [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000]);
 });
+
+import { lineChart } from "../interactive/charts.js";
+import { installFakeDom, FakeEl } from "./fakedom.mjs";
+
+const lineOpts = () => ({
+  series: [{ name: "physics", xs: [0, 40, 80], ys: [1.6, 1.8, 1.9] }],
+  xLabel: "Altitude (km)", yLabel: "Thrust coeff.", marker: 10,
+});
+
+test("updating a line chart many times does not pile up listeners", () => {
+  installFakeDom();
+  const host = new FakeEl("div");
+  const chart = lineChart(host, lineOpts());
+  for (let i = 0; i < 50; i++) chart.update({ marker: i });
+  const svg = host.children[0];
+  assert.ok((svg.listeners.pointerleave ?? []).length <= 1, `pointerleave listeners: ${svg.listeners.pointerleave?.length}`);
+});
+
+test("leaving the chart hides the current hover readout after updates", () => {
+  installFakeDom();
+  const host = new FakeEl("div");
+  const chart = lineChart(host, lineOpts());
+  chart.update({ marker: 30 });
+  const svg = host.children[0];
+  const overlay = svg.find((n) => n.tag === "rect" && n.attrs.fill === "transparent");
+  overlay.dispatch("pointermove", { clientX: 320, clientY: 100 });
+  const hover = svg.find((n) => n.attrs.class === "hover");
+  assert.equal(hover.attrs.visibility, "visible");
+  svg.dispatch("pointerleave");
+  assert.equal(hover.attrs.visibility, "hidden");
+});

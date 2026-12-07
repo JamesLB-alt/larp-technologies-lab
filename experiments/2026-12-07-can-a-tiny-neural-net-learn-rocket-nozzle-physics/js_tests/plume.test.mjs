@@ -44,3 +44,26 @@ test("shock-cell spacing follows the vortex-sheet (Pack) formula", () => {
   assert.ok(close(s.spacing, (Math.PI / 2.405) * Math.sqrt(s.Mj ** 2 - 1) * 2 * s.Rj, 1e-12));
   assert.ok(close(Math.PI / 2.405, 1.306, 1e-3));
 });
+
+const idealAltitude = (eps) => {
+  for (let h = 0; h <= 40000; h += 100) if (P.regime(eps, h) === "ideal") return h;
+  throw new Error("no ideal altitude");
+};
+
+test("pressure mismatch is zero for ideal exhaust and grows with the mismatch", () => {
+  assert.equal(Pl.plumeState(16, idealAltitude(16)).mismatch, 0);
+  const over = Pl.plumeState(16, 0).mismatch;
+  assert.ok(over > 0 && over <= 1, `over-expanded mismatch ${over}`);
+  assert.ok(close(Pl.plumeState(200, 0).mismatch, 1, 1e-6), "separation (0.4 x outside) is the full mismatch");
+  for (const eps of [2, 5, 16, 60, 200]) for (let km = 0; km <= 80; km += 5) {
+    const m = Pl.plumeState(eps, km * 1000).mismatch;
+    assert.ok(m >= 0 && m <= 1, `eps ${eps} at ${km} km: ${m}`);
+  }
+});
+
+test("diamond readout does not promise diamonds for ideal exhaust", () => {
+  const h = idealAltitude(16);
+  assert.match(Pl.diamondsText(Pl.plumeState(16, h), 16), /faint/);
+  assert.match(Pl.diamondsText(Pl.plumeState(16, 0), 16), /^every [\d.]+ exit radii$/);
+  assert.equal(Pl.diamondsText(Pl.plumeState(16, 80000), 16), "none: air too thin");
+});

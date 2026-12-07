@@ -16,3 +16,11 @@ export function makeNetwork(json) {
     },
   };
 }
+
+// The altitude ranges the experiment trained and tested on, read from results.json.
+// Throws if they are missing, so the page falls back to the static write-up instead of guessing.
+export function altitudeRanges(results) {
+  const train = results?.config?.train_alt_km, extrap = results?.config?.extrap_alt_km;
+  if (!Array.isArray(train) || !Array.isArray(extrap)) throw new Error("results.json is missing train_alt_km / extrap_alt_km");
+  return { trainTop: train[1], top: extrap[1] };
+}

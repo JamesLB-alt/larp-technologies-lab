@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { revolve, rotate, project, quadNormal, shade, buildFrame, nozzleGeometry } from "../interactive/render3d.js";
+import { revolve, rotate, project, quadNormal, shade, buildFrame, nozzleGeometry, knotBrightness } from "../interactive/render3d.js";
 
 const len = (v) => Math.hypot(...v);
 const cam = { dist: 40, fov: 1.1, cx: 200, cy: 150, scale: 10 };
@@ -60,4 +60,11 @@ test("nozzle geometry: real proportions, exit radius = sqrt(eps)", () => {
   assert.ok(g.xs.every((x, i) => i === 0 || x > g.xs[i - 1]), "axial positions increase");
   assert.ok(Math.abs(g.toWorldX(3) - g.xs.at(-1)) < 1e-9 && Math.abs(g.toWorldX(1) - 3) < 1e-9);
   assert.ok(nozzleGeometry(200).length > nozzleGeometry(16).length, "bigger bell is longer");
+});
+
+test("shock-diamond knots are dark when the exhaust matches the air", () => {
+  assert.equal(knotBrightness(1, 0), 0);
+  assert.ok(Math.abs(knotBrightness(1, 1) - 0.9) < 1e-12);
+  assert.ok(knotBrightness(3, 1) < knotBrightness(1, 1), "fades downstream");
+  assert.ok(knotBrightness(1, 0.5) < knotBrightness(1, 1), "weaker mismatch, fainter knot");
 });

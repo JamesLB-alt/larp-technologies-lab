@@ -190,7 +190,6 @@ export class NozzleView {
     const target = 0.82 * Math.min(w / total, h / (2.3 * extentR));
     this.scaleNow = this.scaleNow ? this.scaleNow + (target - this.scaleNow) * (this.reduced ? 1 : 0.15) : target;
     const cam = { dist: total * 3, cx: w / 2, cy: h / 2, scale: this.scaleNow };
-    this.diamondsInView = st.spacing < this.fitLen - this.plumeStartX;
     const mesh = { ...this.mesh, vertices: this.mesh.vertices.map(([x, y, z]) => [x - centre, y, z]) };
     const frame = buildFrame(mesh, { yaw: this.yaw, pitch: this.pitch, cam, cutaway: this.cutaway });
 
@@ -229,7 +228,7 @@ export class NozzleView {
       const r = p.u * R;
       const [sx, sy] = P(x0 + s, r * Math.cos(p.phi), r * Math.sin(p.phi));
       const k = Math.round(s / L);
-      const knot = k >= 1 ? Math.exp(-(((s - k * L) / (0.12 * L)) ** 2)) * Math.exp(-k / 3) : 0;
+      const knot = k >= 1 ? st.mismatch * Math.exp(-(((s - k * L) / (0.12 * L)) ** 2)) * Math.exp(-k / 3) : 0;
       const a = 0.5 * (1 - p.s) ** 1.6 + 0.5 * knot * (1 - p.u);
       if (a < 0.01) continue;
       ctx.fillStyle = `rgba(235,235,235,${a.toFixed(3)})`;
@@ -240,7 +239,8 @@ export class NozzleView {
       const [sx, sy] = P(x0 + k * L, 0, 0);
       const rad = Math.max(5, 0.45 * Math.min(st.Rj, this.plumeCap) * cam.scale);
       const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
-      const a = 0.9 * Math.exp(-(k - 1) / 3);
+      const a = knotBrightness(k, st.mismatch);
+      if (a < 0.01) continue;
       g.addColorStop(0, `rgba(255,255,255,${a})`);
       g.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = g;
@@ -248,4 +248,9 @@ export class NozzleView {
     }
     ctx.globalCompositeOperation = "source-over";
   }
+}
+
+// Brightness of the k-th shock-diamond knot: scales with the pressure mismatch (none for ideal exhaust), fades downstream.
+export function knotBrightness(k, mismatch) {
+  return 0.9 * mismatch * Math.exp(-(k - 1) / 3);
 }

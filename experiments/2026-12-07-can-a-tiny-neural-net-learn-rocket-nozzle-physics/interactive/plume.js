@@ -40,8 +40,14 @@ export function plumeState(eps, hM, g = GAMMA, pc = PC) {
   const Me = machFromAreaRatio(startArea, g, true);
   const Mj = fullyExpandedMach(pc / pa, g);
   const Rj = Math.sqrt(areaRatio(Mj, g));
+  const reg = regime(eps, hM, g, pc);
+  // How far the gas pressure where it leaves the wall is from the outside air, 0..1.
+  // 0 inside the "ideal" band; 1 at 2.5x too high or at the separation limit (0.4x).
+  const logRatio = Math.abs(Math.log((pressureRatio(Me, g) * pc) / pa));
+  const mismatch = reg === "ideal" ? 0 : Math.min(1, Math.max(0, (logRatio - 0.1) / (Math.log(2.5) - 0.1)));
   return {
-    regime: regime(eps, hM, g, pc),
+    regime: reg,
+    mismatch,
     separated: sep !== null,
     startX: sep ? sep.x : 3,
     startArea,
@@ -52,4 +58,12 @@ export function plumeState(eps, hM, g = GAMMA, pc = PC) {
     Rj,
     spacing: (Math.PI / 2.405) * Math.sqrt(Math.max(Mj * Mj - 1, 0)) * 2 * Rj,
   };
+}
+
+// Readout text for the shock diamonds. Diamonds come from a pressure mismatch, so ideal exhaust gets none promised.
+export function diamondsText(st, eps) {
+  const apart = st.spacing / Math.sqrt(eps);
+  if (apart > 60) return "none: air too thin";
+  if (st.mismatch === 0) return "faint: exhaust matches the air";
+  return `every ${apart.toFixed(1)} exit radii`;
 }
