@@ -32,21 +32,31 @@ def pressure_ratio(mach, gamma):
     return out if out.ndim else float(out)
 
 
-def mach_from_area_ratio(area_ratio: float, gamma: float, supersonic: bool = True) -> float:
-    """TODO(you): the core flow calculation. Given how wide the nozzle is here, how fast is the gas?
+def mach_from_area_ratio(ratio: float, gamma: float, supersonic: bool = True) -> float:
+    """The core flow calculation: given how wide the nozzle is here, how fast is the gas?
 
-    `area_ratio(mach, gamma)` above goes Mach -> width. You go backwards: width -> Mach.
+    `area_ratio(mach, gamma)` above goes Mach -> width; this goes width -> Mach.
+    Every width > 1 matches TWO speeds: subsonic (M < 1, converging part before the throat) and
+    supersonic (M > 1, the bell after it). `supersonic` picks which. Width 1 is the throat: Mach 1.
+    Width < 1 is impossible (narrower than the throat).
 
-    The twist: every width > 1 matches TWO speeds, one subsonic (M < 1, in the converging part
-    before the throat) and one supersonic (M > 1, in the bell after it). `supersonic` picks which.
-    At width exactly 1 (the throat) both answers are Mach 1. Width < 1 is impossible: raise ValueError.
-
-    Hint: area_ratio is monotonic on each side of M = 1 (falls from M=0 to 1, rises after 1).
-    So bisection works: keep a low/high Mach bracket on the right side, check the midpoint's
-    area ratio, and halve the bracket ~100 times. Upper bracket for supersonic: Mach 50 is plenty.
-    Tests: test_mach_todo.py (delete its pytestmark line once they pass).
+    Bisection: area_ratio falls from M=0 to M=1 and rises after, so on each side there's exactly
+    one answer. Keep a bracket around it and halve it until it's tiny (100 halvings ~ 1e-30 of the
+    bracket, far past float precision).
     """
-    raise NotImplementedError("TODO(you): write mach_from_area_ratio in nozzle.py (see its docstring)")
+    if ratio < 1:
+        raise ValueError(f"area ratio {ratio} < 1 is impossible: the throat is the narrowest point")
+    lo, hi = (1.0, 50.0) if supersonic else (1e-9, 1.0)
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        too_wide = area_ratio(mid, gamma) > ratio
+        # supersonic side: width grows with Mach, so a too-wide guess means Mach is too high
+        # subsonic side: width shrinks as Mach grows, so a too-wide guess means Mach is too low
+        if too_wide == supersonic:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
 
 
 def ambient_pressure(altitude_m):

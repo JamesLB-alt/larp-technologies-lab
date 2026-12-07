@@ -1,12 +1,8 @@
-"""What your mach_from_area_ratio() should do. Expected to fail until you write it.
-
-Once they pass, delete the `pytestmark` line so they guard against regressions.
-"""
+"""What mach_from_area_ratio() must do."""
 import pytest
 
 from nozzle import area_ratio, mach_from_area_ratio
 
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def test_supersonic_branch():
@@ -30,3 +26,5 @@ def test_round_trip(a):
 def test_smaller_than_throat_is_impossible():
     with pytest.raises(ValueError):
         mach_from_area_ratio(0.5, 1.2)
+    with pytest.raises(ValueError):
+        mach_from_area_ratio(0.5, 1.2, supersonic=False)

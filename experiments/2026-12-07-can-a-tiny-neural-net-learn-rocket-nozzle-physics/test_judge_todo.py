@@ -1,13 +1,8 @@
-"""What your matters() should do. Expected to fail until you write it.
-
-These only pin the obvious cases; where exactly the line sits is your call.
-Once they pass, delete the `pytestmark` line.
-"""
+"""What matters() must do: off by more than 0.02 in thrust coefficient counts as a real miss."""
 import pytest
 
 from judge import matters
 
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def test_perfect_prediction_does_not_matter():
@@ -20,3 +15,9 @@ def test_way_off_matters():
 
 def test_returns_a_real_bool():
     assert isinstance(matters(1.0, 1.01), bool)
+
+
+def test_threshold_is_absolute_0_02():
+    assert matters(1.80, 1.815) is False
+    assert matters(1.80, 1.83) is True
+    assert matters(0.00, 0.03) is True  # same rule near zero: no blow-up
