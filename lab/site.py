@@ -275,6 +275,9 @@ def build_site(experiments: Path = EXPERIMENTS, out: Path = SITE_DIR) -> list[Po
     assets = resources.files("lab") / "site_assets"
     for name in ("style.css", "sphere.js", "logo.svg", "vercel.json"):
         (out / name).write_text((assets / name).read_text())
+    (out / "fonts").mkdir()
+    for name in ("SpaceMono-Regular.ttf", "SpaceMono-OFL.txt"):
+        (out / "fonts" / name).write_bytes((assets / "fonts" / name).read_bytes())
     (out / "index.html").write_text(_index(posts))
     (out / "research.html").write_text(_research_page())
     (out / "log.html").write_text(_log_page(posts))

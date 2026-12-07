@@ -165,3 +165,13 @@ def test_vercel_headers_lock_the_site_down(lab):
     headers = {h["key"]: h["value"] for h in json.loads((lab / "site" / "vercel.json").read_text())["headers"][0]["headers"]}
     assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
     assert headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_nav_font_is_self_hosted_with_its_license(lab):
+    (lab / "experiments").mkdir()
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    assert (out / "fonts" / "SpaceMono-Regular.ttf").stat().st_size > 50_000
+    assert "SIL Open Font License" in (out / "fonts" / "SpaceMono-OFL.txt").read_text()
+    css = (out / "style.css").read_text()
+    assert 'url("fonts/SpaceMono-Regular.ttf")' in css and "googleapis" not in css

@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Space Mono";
+  src: url("fonts/SpaceMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
 :root {
   --bg: #000; --fg: #f2f2f2; --muted: #8b8b8b; --line: rgba(255, 255, 255, 0.14);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -13,10 +19,10 @@ a { color: inherit; }
 
 .top { position: fixed; inset: 0 0 auto 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
   padding: 1.6rem var(--pad); background: linear-gradient(#000 55%, rgba(0, 0, 0, 0)); }
-.brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; font: 600 13px/1 var(--mono); letter-spacing: 0.14em; }
+.brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; font: 400 13px/1 "Space Mono", var(--mono); letter-spacing: 0.14em; }
 .brand img { width: 30px; height: 30px; }
 .nav { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(1.5rem, 4.5vw, 4rem); }
-.nav a { font: 13px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; opacity: 0.85; }
+.nav a { font: 13px/1 "Space Mono", var(--mono); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; opacity: 0.85; }
 .nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
 
 .hero { position: relative; height: 100vh; min-height: 560px; overflow: hidden; }
