@@ -207,3 +207,58 @@ def test_deploy_ignores_secret_and_local_files(lab):
     build_site(lab / "experiments", lab / "site")
     ignored = (lab / "site" / ".vercelignore").read_text().split()
     assert ".env*" in ignored and ".larp-site" in ignored
+
+
+def _interactive(d, files):
+    i = d / "interactive"
+    i.mkdir()
+    for name, data in files.items():
+        (i / name).write_bytes(data)
+    return i
+
+
+def test_lab_page_built_and_linked_when_experiment_has_lab_js(lab):
+    d = make(lab / "x", "2026-12-07-nozzle", DONE.format(body=""), files=["accuracy.png"])
+    _interactive(d, {"lab.js": b"import './physics.js';", "physics.js": b"export const a = 1;",
+                     "surrogate.json": b"{}", "lab.css": b".x{}"})
+    build_site(lab / "x" / "experiments", lab / "site")
+    post = lab / "site" / "posts" / "2026-12-07-nozzle"
+    page = (post / "lab.html").read_text()
+    assert 'type="module" src="lab.js"' in page
+    assert 'href="lab.css"' in page and "../../style.css" in page
+    assert "Content-Security-Policy" in page and "script-src 'self';" in page
+    assert "Does CoT help?" in page  # the report is on the page
+    assert '<canvas' in page
+    assert 'href="lab.html"' in (post / "index.html").read_text()
+    assert sorted(p.name for p in post.iterdir() if p.is_file()) == [
+        "index.html", "lab.css", "lab.html", "lab.js", "physics.js", "surrogate.json"]
+
+
+def test_no_lab_page_without_lab_js(lab):
+    d = make(lab / "x", "2026-12-07-nozzle", DONE.format(body=""))
+    _interactive(d, {"physics.js": b"export const a = 1;"})
+    build_site(lab / "x" / "experiments", lab / "site")
+    post = lab / "site" / "posts" / "2026-12-07-nozzle"
+    assert not (post / "lab.html").exists() and not (post / "physics.js").exists()
+    assert "lab.html" not in (post / "index.html").read_text()
+
+
+def test_only_whitelisted_interactive_files_are_published(lab, tmp_path_factory):
+    d = make(lab / "x", "2026-12-07-nozzle", DONE.format(body=""))
+    i = _interactive(d, {"lab.js": b"", "evil.html": b"<script>", "pic.svg": b"<svg onload=x>",
+                         "notes.md": b"private", "run.py": b"import os"})
+    (i / "sub").mkdir()
+    (i / "sub" / "x.js").write_bytes(b"")
+    secret = tmp_path_factory.mktemp("outside") / "secret.json"
+    secret.write_text('{"token": "nope"}')
+    (i / "linked.json").symlink_to(secret)
+    build_site(lab / "x" / "experiments", lab / "site")
+    post = lab / "site" / "posts" / "2026-12-07-nozzle"
+    assert sorted(p.name for p in post.rglob("*") if p.is_file()) == ["index.html", "lab.html", "lab.js"]
+
+
+def test_oversized_interactive_folder_is_refused(lab):
+    d = make(lab / "x", "2026-12-07-nozzle", DONE.format(body=""))
+    _interactive(d, {"lab.js": b"", "big.json": b"0" * (1024 * 1024 + 1)})
+    with pytest.raises(ValueError, match="1 MB"):
+        build_site(lab / "x" / "experiments", lab / "site")

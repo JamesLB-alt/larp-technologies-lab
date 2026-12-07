@@ -5,6 +5,8 @@ Static HTML only. Safety choices:
   * every page carries a Content-Security-Policy allowing only the site's own files;
   * no outside fonts, scripts or trackers; the sphere is a local script file;
   * only chart images are published from results/, never raw model outputs, never symlinks;
+  * an experiment's interactive/ folder publishes only top-level .js/.json/.css files (≤ 1 MB), and only
+    when it has a lab.js; those scripts load as same-origin modules under the same CSP;
   * the output folder is only wiped if it was made by this generator.
 """
 import html
@@ -30,6 +32,8 @@ ASK_ATTRS = f'href="{QUESTION_FORM}" target="_blank" rel="noopener noreferrer"'
 _FOLDER = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*")
 _IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")  # no .svg: it can carry script
 _SAFE_SCHEMES = ("http://", "https://", "mailto:", "#")
+_INTERACTIVE = (".js", ".json", ".css")
+_INTERACTIVE_MAX = 1024 * 1024  # bytes
 _CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
         "base-uri 'none'; form-action 'none'; object-src 'none'")
 
@@ -42,6 +46,18 @@ class Post:
     read_minutes: int
     html: str
     images: list[Path] = field(default_factory=list)
+    interactive: list[Path] = field(default_factory=list)
+
+
+def _interactive_files(folder: Path) -> list[Path]:
+    """Publishable files of an experiment's interactive/ folder: only if it has a lab.js."""
+    i = folder / "interactive"
+    if not i.is_dir() or i.is_symlink() or not (i / "lab.js").is_file() or (i / "lab.js").is_symlink():
+        return []
+    files = sorted(p for p in i.iterdir() if p.suffix in _INTERACTIVE and p.is_file() and not p.is_symlink())
+    if sum(p.stat().st_size for p in files) > _INTERACTIVE_MAX:
+        raise ValueError(f"{i} is over 1 MB of .js/.json/.css; refusing to publish it")
+    return files
 
 
 def _safe_url(url: str) -> str:
@@ -85,13 +101,14 @@ def parse_experiment(folder: Path) -> Post | None:
     return Post(
         slug=folder.name, title=title, date=date(*map(int, m.groups())),
         read_minutes=max(1, round(words / 220)), html=render_markdown(body), images=images,
+        interactive=_interactive_files(folder),
     )
 
 
 TABS = [("About", "index.html#about"), ("Research", "research.html"), ("Log", "log.html"), ("FAQ", "index.html#faq")]
 
 
-def _page(title: str, root: str, main: str, description: str, active: str = "") -> str:
+def _page(title: str, root: str, main: str, description: str, active: str = "", head: str = "") -> str:
     e = html.escape
     nav = "".join(
         f'<a{" class=\"active\"" if label == active else ""} href="{root}{href}">{label}</a>' for label, href in TABS
@@ -106,7 +123,7 @@ def _page(title: str, root: str, main: str, description: str, active: str = "") 
 <meta name="description" content="{e(description)}">
 <title>{e(title)}</title>
 <link rel="icon" href="{root}logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{root}style.css">
+<link rel="stylesheet" href="{root}style.css">{head}
 </head>
 <body>
 <header class="top">
@@ -272,13 +289,35 @@ def _log_page(posts: list[Post]) -> str:
 
 def _post_page(p: Post) -> str:
     e = html.escape
+    lab_link = '\n  <a class="lab-link" href="lab.html">Open the interactive lab →</a>' if p.interactive else ""
     main = f"""<main class="post">
   <a class="back" href="../../log.html">← Research log</a>
   <h1>{e(p.title)}</h1>
-  <p class="meta">{p.date.strftime("%b %d, %Y").upper()} · {p.read_minutes} MIN READ</p>
+  <p class="meta">{p.date.strftime("%b %d, %Y").upper()} · {p.read_minutes} MIN READ</p>{lab_link}
   <article class="body">{p.html}</article>
 </main>"""
     return _page(f"{p.title} · {NAME}", "../../", main, p.title, active="Log")
+
+
+def _lab_page(p: Post) -> str:
+    """Split view: the experiment's own interactive stage on the left, the full write-up on the right."""
+    e = html.escape
+    names = {f.name for f in p.interactive}
+    head = '\n<link rel="stylesheet" href="lab.css">' if "lab.css" in names else ""
+    main = f"""<main class="lab">
+  <section class="lab-stage" aria-label="Interactive model">
+    <div class="lab-view"><canvas id="lab-canvas" aria-label="3D model, drag to rotate"></canvas></div>
+    <div class="lab-controls" id="lab-controls"><p class="lab-loading">Loading the interactive model…</p></div>
+  </section>
+  <div class="lab-report">
+    <a class="back" href="index.html">← Plain write-up</a>
+    <h1>{e(p.title)}</h1>
+    <p class="meta">{p.date.strftime("%b %d, %Y").upper()} · INTERACTIVE LAB</p>
+    <article class="body">{p.html}</article>
+  </div>
+</main>
+<script type="module" src="lab.js"></script>"""
+    return _page(f"{p.title} · interactive lab · {NAME}", "../../", main, p.title, active="Log", head=head)
 
 
 def build_site(experiments: Path = EXPERIMENTS, out: Path = SITE_DIR) -> list[Post]:
@@ -309,4 +348,8 @@ def build_site(experiments: Path = EXPERIMENTS, out: Path = SITE_DIR) -> list[Po
         (dest / "index.html").write_text(_post_page(p))
         for img in p.images:
             shutil.copyfile(img, dest / "results" / img.name)
+        if p.interactive:
+            (dest / "lab.html").write_text(_lab_page(p))
+            for f in p.interactive:
+                shutil.copyfile(f, dest / f.name)
     return posts
