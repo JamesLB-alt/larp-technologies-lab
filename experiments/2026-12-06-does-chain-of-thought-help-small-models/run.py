@@ -58,9 +58,9 @@ def main(n: int | None = None, scorer=None, results_dir: Path = HERE / "results"
             examples = [Example(ex.prompt + p["suffix"], ex.answer) for ex in problems]
             result = run_eval(lambda q: generate(model, tokenizer, q, p["max_tokens"]), examples, scorer=scorer)
             run_config = {"model": model_name, "prompt": style, "n": result["n"], "seed": config["seed"]}
-            run_id = log_run(EXPERIMENT, run_config, {"accuracy": result["accuracy"]}, db=db)
+            run_id = log_run(EXPERIMENT, run_config, {"accuracy": result["accuracy"], "n_errors": result["n_errors"]}, db=db)
             (results_dir / f"{model_name.split('/')[-1]}-{style}.json").write_text(json.dumps(result["rows"], indent=2))
-            metrics.append({**run_config, "accuracy": result["accuracy"], "run_id": run_id})
+            metrics.append({**run_config, "accuracy": result["accuracy"], "n_errors": result["n_errors"], "run_id": run_id})
             print(f"{run_id}  {model_name.split('/')[-1]:34s} {style:7s} accuracy={result['accuracy']:.0%}")
         del model, tokenizer
         gc.collect()  # free the first model's memory before loading the next

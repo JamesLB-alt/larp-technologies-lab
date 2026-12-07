@@ -51,6 +51,6 @@ def test_size_limit():
     check_size(15 * 2**30, force=True)
 
 
-def test_load_never_downloads():
+def test_load_of_missing_model_points_at_pull():
     with pytest.raises(ModelNotDownloadedError, match="lab models pull"):
         models.load("mlx-community/definitely-not-downloaded-xyz")

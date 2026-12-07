@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from lab import LAB_ROOT, models, track
@@ -37,10 +38,12 @@ def new_experiment(question: str, root: Path = EXPERIMENTS, today: date | None =
     (dest / "results").mkdir(parents=True)
     fill = {"{{QUESTION}}": question, "{{DATE}}": today.isoformat(), "{{RELPATH}}": f"experiments/{name}"}
     for src in sorted((EXPERIMENTS / "_template").iterdir()):
+        if not src.is_file() or src.suffix not in (".md", ".yaml", ".py"):
+            continue
         text = src.read_text()
         for key, value in fill.items():
-            # run.py puts the question in a docstring: keep it from closing the string.
-            text = text.replace(key, value.replace('"""', "'''").replace("\\", "/") if src.suffix == ".py" else value)
+            # In run.py the question lands in a one-line comment: collapse newlines so it stays one.
+            text = text.replace(key, " ".join(value.split()) if src.suffix == ".py" else value)
         (dest / src.name).write_text(text)
     return dest
 
@@ -73,7 +76,7 @@ def _cmd_ls(_args) -> int:
 def _cmd_show(args) -> int:
     matches = [p for p in EXPERIMENTS.iterdir() if p.is_dir() and args.experiment in p.name and not p.name.startswith("_")]
     if len(matches) != 1:
-        console.print(f"[red]{len(matches)} experiments match {args.experiment!r}[/red]: {[m.name for m in matches]}")
+        console.print(f"[red]{len(matches)} experiments match[/red] {escape(repr(args.experiment))}: {escape(str([m.name for m in matches]))}")
         return 1
     exp = matches[0]
     console.print(f"[bold]{exp.name}[/bold]  ({exp / 'README.md'})")
@@ -97,8 +100,8 @@ def _cmd_models(args) -> int:
             if input(f"Delete {args.repo_id} from the lab cache? [y/N] ").strip().lower() != "y":
                 console.print("Kept.")
                 return 0
-            models.remove_cached(args.repo_id)
-            console.print("Deleted.")
+            freed = models.remove_cached(args.repo_id)
+            console.print(f"Deleted. Freed {freed / 2**30:.2f} GB.")
         else:
             cached = models.list_cached()
             t = Table("model", "size")
@@ -108,7 +111,7 @@ def _cmd_models(args) -> int:
             console.print(f"Cache total: {models.cache_usage_bytes() / 2**30:.2f} GB (soft cap 60 GB)")
             models.warn_if_cache_large()
     except (models.UnsafeModelError, models.ModelNotDownloadedError) as e:
-        console.print(f"[red]Refused:[/red] {e}")
+        console.print(f"[red]Refused:[/red] {escape(str(e))}")
         return 1
     return 0
 

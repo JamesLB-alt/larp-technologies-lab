@@ -23,13 +23,16 @@ uv run pytest                           # the lab's own tests
 - `docs/` - design and build plan.
 
 ## Safety rules (enforced in code, covered by tests)
-- **Isolated Python.** Everything lives in `.venv` (Python 3.12, managed by `uv`). System Python is untouched. Nothing needs `sudo`.
-- **Only `lab models pull` uses the network.** `load()` is offline, so running an experiment cannot download anything.
+- **Isolated Python.** Everything lives in `.venv` (Python 3.12, managed by `uv`). The lab refuses to run from any other Python. System Python is untouched. Nothing needs `sudo`.
+- **Offline by default.** Every lab process starts locked offline. Only the `lab models pull` command can lift that, and only in its own process - an experiment cannot download anything, even by accident.
 - **Allowlisted file types only.** Safetensors weights and plain-text config/tokenizer files. Pickle weights (`.bin`/`.pt`) and repo-supplied Python are never downloaded.
-- **Trusted orgs.** Only `mlx-community` by default; anything else needs `--allow-untrusted-org`.
+- **No custom model code.** A model whose config asks the loader to run its own Python (`auto_map`, `model_file`) is refused at download and again at load; `trust_remote_code` is always off.
+- **Trusted orgs.** Only `mlx-community` by default; anything else needs `--allow-untrusted-org`. Downloads are pinned to the exact revision that was checked.
 - **Size and disk guards.** Weights over 14 GB refused without `--force`; downloads refused under 50 GB free disk; warning past 60 GB of models.
+- **Pinned locations.** Cache path and download server are forced on every start, so stray environment variables cannot move downloads outside `~/ai-lab` or point them at another server.
 - **No tokens, no telemetry.** Hugging Face telemetry is off and no auth token is ever sent.
 - **No servers.** Models load inside the Python process; nothing listens on any port.
+- **Honest numbers.** A bug in `score()` or a model that fails on every example stops the run instead of logging a fake 0%.
 - **Pinned dependencies.** `uv.lock` records exact versions and hashes. Upgrade deliberately with `uv lock --upgrade`.
 
 ## Uninstall

@@ -1,4 +1,4 @@
-"""{{QUESTION}}"""
+# Experiment: {{QUESTION}}
 import json
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def main() -> None:
     config = yaml.safe_load((HERE / "config.yaml").read_text())
     model, tokenizer = load(config["model"])  # offline: `uv run lab models pull <repo>` first
     result = run_eval(lambda p: generate(model, tokenizer, p, config["max_tokens"]), build_examples())
-    metrics = {"accuracy": result["accuracy"], "n": result["n"]}
+    metrics = {"accuracy": result["accuracy"], "n": result["n"], "n_errors": result["n_errors"]}
     run_id = log_run(EXPERIMENT, config, metrics)
     (HERE / "results").mkdir(exist_ok=True)
     (HERE / "results" / f"{run_id}.json").write_text(json.dumps({"config": config, **result}, indent=2))

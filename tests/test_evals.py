@@ -18,7 +18,7 @@ def test_empty_output_is_wrong_not_a_crash():
 
 
 def test_no_examples():
-    assert run_eval(lambda p: "x", [], scorer=exact) == {"accuracy": 0.0, "n": 0, "rows": []}
+    assert run_eval(lambda p: "x", [], scorer=exact) == {"accuracy": 0.0, "n": 0, "n_errors": 0, "rows": []}
 
 
 def test_generator_error_marks_row_wrong_and_continues():
@@ -30,10 +30,3 @@ def test_generator_error_marks_row_wrong_and_continues():
     r = run_eval(gen, EX, scorer=exact)
     assert r["accuracy"] == 0.75
     assert r["rows"][1]["output"].startswith("<error: ") and r["rows"][1]["correct"] is False
-
-
-def test_scorer_error_marks_row_wrong():
-    def bad(o, a):
-        raise ValueError("nope")
-
-    assert run_eval(lambda p: "2", EX[:1], scorer=bad)["accuracy"] == 0.0
