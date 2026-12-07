@@ -39,12 +39,18 @@
     }
   }
 
-  let w = 0, h = 0, dpr = 1;
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = canvas.clientWidth; h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
+  // Keep the drawing surface matched to the canvas's real on-screen size. Checked before every
+  // frame, not just on window resize: layout can settle after the script first runs (fast CDN,
+  // late CSS, browser zoom, mobile toolbars), and a stale size gets stretched into a blurry blob.
+  let w = 0, h = 0, dpr = 0;
+  const fit = () => {
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (cw === w && ch === h && d === dpr) return false;
+    w = cw; h = ch; dpr = d;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
   };
 
   let spin = 0, tiltX = 0.35, tiltY = 0, targetX = 0.35, targetY = 0;
@@ -56,8 +62,12 @@
   const proj = new Array(N);
   const BINS = 8;
   const draw = () => {
+    fit();
+    if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
     const R = Math.min(w, h * 0.85) * 0.27, cx = w / 2, cy = h * 0.43;
+    // On small screens the same lines are packed into less space: fade them so it stays lacy, not gray.
+    const thin = Math.max(0.45, Math.min(1, R / 210));
     const ay = spin + tiltY, cosY = Math.cos(ay), sinY = Math.sin(ay);
     const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
     for (let i = 0; i < N; i++) {
@@ -71,7 +81,8 @@
     const bins = Array.from({ length: BINS }, () => []);
     for (const [i, j, base] of edges) {
       const depth = 0.15 + 0.85 * (proj[i][2] + proj[j][2]) / 2;
-      bins[Math.min(BINS - 1, Math.floor(base * depth * BINS * 1.6))].push(i, j);
+      const strength = base < 0.5 ? base * thin : base;  // keep the near-neighbour mesh crisp
+      bins[Math.min(BINS - 1, Math.floor(strength * depth * BINS * 1.6))].push(i, j);
     }
     ctx.lineWidth = 0.6;
     bins.forEach((list, b) => {
@@ -102,7 +113,7 @@
     }
     requestAnimationFrame(tick);
   };
-  resize();
-  window.addEventListener("resize", () => { resize(); draw(); });
+  // Redraw when the canvas changes size (matters when motion is reduced and nothing animates).
+  if ("ResizeObserver" in window) new ResizeObserver(() => { if (fit()) draw(); }).observe(canvas);
   if (still) draw(); else tick();
 })();
