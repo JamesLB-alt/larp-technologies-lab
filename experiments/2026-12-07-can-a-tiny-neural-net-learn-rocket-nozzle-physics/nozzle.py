@@ -94,7 +94,8 @@ def regime(eps: float, altitude_m: float, gamma: float = GAMMA,
 
 
 def make_dataset(n: int, alt_km: tuple[float, float], seed: int,
-                 eps_range: tuple[float, float] = (2.0, 200.0), solver: Solver | None = None) -> dict:
+                 eps_range: tuple[float, float] = (2.0, 200.0), solver: Solver | None = None,
+                 gamma: float = GAMMA, pc: float = CHAMBER_PRESSURE) -> dict:
     """n random (nozzle, altitude) cases with their thrust coefficient and regime.
 
     X columns: [log10(eps), altitude_km]. log10 because eps spans 2..200 and the
@@ -106,8 +107,8 @@ def make_dataset(n: int, alt_km: tuple[float, float], seed: int,
     y, regimes = [], []
     for le, a in zip(log_eps, alt):
         eps, h = 10**le, a * 1000
-        y.append(thrust_coefficient(eps, h, solver=solver))
-        regimes.append(regime(eps, h, solver=solver))
+        y.append(thrust_coefficient(eps, h, gamma, pc, solver=solver))
+        regimes.append(regime(eps, h, gamma, pc, solver=solver))
     return {
         "X": np.stack([log_eps, alt], axis=1).astype(np.float32),
         "y": np.asarray(y, dtype=np.float32),

@@ -51,7 +51,7 @@ def _evaluate(model, data: dict, matters_fn) -> dict:
 
 
 def _charts(config: dict, model, solver, results_dir: Path) -> None:
-    g = config["gamma"]
+    g, pc = config["gamma"], config["chamber_pressure_pa"]
     lo, hi = config["eps_range"]
 
     # 1. inside one nozzle: converging section (subsonic) then the bell (supersonic)
@@ -66,16 +66,16 @@ def _charts(config: dict, model, solver, results_dir: Path) -> None:
     curves = {}
     for label, e in [(f"sea-level nozzle ({config['sea_level_eps']}x)", config["sea_level_eps"]),
                      (f"vacuum nozzle ({config['vacuum_eps']}x)", config["vacuum_eps"])]:
-        cf = np.array([thrust_coefficient(e, a * 1000, g, solver=solver) for a in alt])
-        sep = np.array([regime(e, a * 1000, g, solver=solver) == "separated" for a in alt])
+        cf = np.array([thrust_coefficient(e, a * 1000, g, pc, solver=solver) for a in alt])
+        sep = np.array([regime(e, a * 1000, g, pc, solver=solver) == "separated" for a in alt])
         curves[label] = (cf, sep)
     plots.thrust_vs_altitude(alt, curves, results_dir / "thrust_vs_altitude.png")
 
     # 3 + 4. maps over (nozzle size, altitude)
     eps_grid = np.geomspace(lo, hi, GRID)
     alt_grid = np.linspace(0, config["extrap_alt_km"][1], GRID)
-    regimes = np.array([[regime(e, a * 1000, g, solver=solver) for e in eps_grid] for a in alt_grid])
-    truth = np.array([[thrust_coefficient(e, a * 1000, g, solver=solver) for e in eps_grid] for a in alt_grid])
+    regimes = np.array([[regime(e, a * 1000, g, pc, solver=solver) for e in eps_grid] for a in alt_grid])
+    truth = np.array([[thrust_coefficient(e, a * 1000, g, pc, solver=solver) for e in eps_grid] for a in alt_grid])
     ee, aa = np.meshgrid(np.log10(eps_grid), alt_grid)
     pred = model.predict(np.stack([ee.ravel(), aa.ravel()], axis=1).astype(np.float32)).reshape(truth.shape)
     plots.regime_map(eps_grid, alt_grid, regimes, results_dir / "regime_map.png")
@@ -92,17 +92,18 @@ def main(n_train: int | None = None, n_test: int | None = None, steps: int | Non
     # Exit Mach depends only on nozzle size, so remember each answer instead of re-solving it.
     solver = lru_cache(maxsize=None)(solver or mach_from_area_ratio)
     seed, eps_range = config["seed"], tuple(config["eps_range"])
+    physics = {"gamma": config["gamma"], "pc": config["chamber_pressure_pa"]}
 
-    train_set = make_dataset(n_train, tuple(config["train_alt_km"]), seed, eps_range, solver)
-    test_in = make_dataset(n_test, tuple(config["train_alt_km"]), seed + 1, eps_range, solver)
-    test_out = make_dataset(n_test, tuple(config["extrap_alt_km"]), seed + 2, eps_range, solver)
+    train_set = make_dataset(n_train, tuple(config["train_alt_km"]), seed, eps_range, solver, **physics)
+    test_in = make_dataset(n_test, tuple(config["train_alt_km"]), seed + 1, eps_range, solver, **physics)
+    test_out = make_dataset(n_test, tuple(config["extrap_alt_km"]), seed + 2, eps_range, solver, **physics)
 
     model = train(train_set["X"], train_set["y"], config["hidden"], config["activation"], steps, config["lr"], seed)
     ev_in, ev_out = _evaluate(model, test_in, matters_fn), _evaluate(model, test_out, matters_fn)
 
     flat = {"rmse_in": ev_in["rmse"], "rmse_out": ev_out["rmse"],
             "matters_rate_in": ev_in["matters_rate"], "matters_rate_out": ev_out["matters_rate"]}
-    run_config = {k: config[k] for k in ("gamma", "hidden", "activation", "lr", "seed")} | {
+    run_config = {k: config[k] for k in ("gamma", "chamber_pressure_pa", "hidden", "activation", "lr", "seed")} | {
         "n_train": n_train, "n_test": n_test, "steps": steps}
     run_id = log_run(EXPERIMENT, run_config, flat, db=db)
 

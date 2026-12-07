@@ -25,3 +25,15 @@ def _table_solver(ratio: float, gamma: float, supersonic: bool = True) -> float:
 @pytest.fixture
 def table_solver():
     return _table_solver
+
+
+@pytest.fixture
+def skip_once_solver_written():
+    """For tests that check the 'not written yet' message: they retire themselves once you write it."""
+    import nozzle
+
+    try:
+        nozzle.mach_from_area_ratio(2.0, 1.2)
+    except NotImplementedError:
+        return
+    pytest.skip("mach_from_area_ratio is written, so the 'not written yet' check no longer applies")

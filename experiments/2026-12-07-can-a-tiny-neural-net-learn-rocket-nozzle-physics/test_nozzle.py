@@ -66,6 +66,14 @@ def test_make_dataset_shapes_ranges_determinism(table_solver):
     assert not np.array_equal(d["X"], make_dataset(200, (0, 40), seed=1, solver=table_solver)["X"])
 
 
-def test_default_solver_is_the_users_todo():
+def test_default_solver_is_the_users_todo(skip_once_solver_written):
     with pytest.raises(NotImplementedError, match="mach_from_area_ratio"):
         thrust_coefficient(16, 0)
+
+
+def test_make_dataset_uses_given_gamma_and_pressure(table_solver):
+    base = make_dataset(50, (0, 40), seed=0, solver=table_solver)
+    other_gamma = make_dataset(50, (0, 40), seed=0, solver=table_solver, gamma=1.3)
+    other_pc = make_dataset(50, (0, 40), seed=0, solver=table_solver, pc=5e6)
+    assert not np.allclose(base["y"], other_gamma["y"])
+    assert not np.allclose(base["y"], other_pc["y"])
