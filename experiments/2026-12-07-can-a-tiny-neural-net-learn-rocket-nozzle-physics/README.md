@@ -12,6 +12,7 @@ the physics is smooth (no sudden jumps), so with enough examples a model should 
 pattern rather than memorise points, and a well-trained model is very precise.
 
 Fixed before running:
+
 - **"Matters"** = the network is off by more than **0.02** in thrust coefficient, about 1% of a
   typical nozzle's thrust (see `judge.py`).
 - **0-40 km, new cases (seen altitudes):** RMSE below **0.01**, and under **5%** of cases matter.

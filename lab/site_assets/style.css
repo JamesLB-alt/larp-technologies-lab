@@ -145,5 +145,5 @@ section.tight { padding-top: clamp(3.5rem, 8vw, 6rem); }
 @media (max-width: 900px) {
   .lab { grid-template-columns: 1fr; }
   .lab-stage { position: relative; top: 0; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  .lab-view { flex: none; height: 62vh; min-height: 320px; }
+  .lab-view { flex: none; height: max(260px, 72vw); }
 }

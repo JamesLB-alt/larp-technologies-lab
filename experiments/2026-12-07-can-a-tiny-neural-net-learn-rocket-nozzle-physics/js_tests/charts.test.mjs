@@ -28,3 +28,8 @@ test("nearest index for hover", () => {
   assert.equal(nearestIndex([0, 10, 20, 30], 16), 2);
   assert.equal(nearestIndex([0, 10, 20, 30], 99), 3);
 });
+
+test("log ticks thin out to powers of ten over many decades", () => {
+  const t = logTicks(1, 1e7).filter((v, i, a) => a.length < 8 || String(v)[0] === "1");
+  assert.deepEqual(t, [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000]);
+});

@@ -132,8 +132,9 @@ export class NozzleView {
     this.plume = plumeState(this.eps, this.altitudeM);
     const g = this.geo, st = this.plume;
     this.plumeStartX = g.toWorldX(st.startX);
-    // show a few shock cells, but never more than ~1.6 nozzle lengths of plume
-    this.plumeLen = Math.min(Math.max(3.2 * st.spacing, 0.8 * g.length), 1.6 * g.length);
+    // Frame the nozzle plus ~1.6 shock cells; the plume keeps going off the right edge like a real one.
+    this.plumeLen = Math.min(Math.max(3.2 * st.spacing, 1.2 * g.length), 6 * g.length);
+    this.fitLen = this.plumeStartX + Math.min(Math.max(1.6 * st.spacing, 0.9 * g.length), 3 * g.length);
     this.plumeCap = 2.6 * g.exitRadius;
     if (this.reduced) this.draw();
   }
@@ -183,12 +184,13 @@ export class NozzleView {
   draw() {
     if (!this.geo || !this.w) return;
     const { ctx, w, h, geo, plume: st } = this;
-    const total = this.plumeStartX + this.plumeLen;
+    const total = this.fitLen;
     const centre = total / 2;
     const extentR = Math.max(geo.exitRadius, Math.min(this.plumeCap, st.Rj * 1.4), 2);
     const target = 0.82 * Math.min(w / total, h / (2.3 * extentR));
     this.scaleNow = this.scaleNow ? this.scaleNow + (target - this.scaleNow) * (this.reduced ? 1 : 0.15) : target;
     const cam = { dist: total * 3, cx: w / 2, cy: h / 2, scale: this.scaleNow };
+    this.diamondsInView = st.spacing < this.fitLen - this.plumeStartX;
     const mesh = { ...this.mesh, vertices: this.mesh.vertices.map(([x, y, z]) => [x - centre, y, z]) };
     const frame = buildFrame(mesh, { yaw: this.yaw, pitch: this.pitch, cam, cutaway: this.cutaway });
 
@@ -236,9 +238,9 @@ export class NozzleView {
     // shock diamonds: bright knots on the axis, fading downstream
     for (let k = 1; k * L < len; k++) {
       const [sx, sy] = P(x0 + k * L, 0, 0);
-      const rad = Math.max(3, 0.3 * Math.min(st.Rj, this.plumeCap) * cam.scale);
+      const rad = Math.max(5, 0.45 * Math.min(st.Rj, this.plumeCap) * cam.scale);
       const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
-      const a = 0.55 * Math.exp(-(k - 1) / 3);
+      const a = 0.9 * Math.exp(-(k - 1) / 3);
       g.addColorStop(0, `rgba(255,255,255,${a})`);
       g.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = g;

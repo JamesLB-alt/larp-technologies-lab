@@ -48,11 +48,11 @@ const el = (name, attrs = {}, parent) => {
 };
 const fmt = (v, d = 3) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(d));
 
-function axes(svg, x, y, xt, yt, xLabel, yLabel, xFmt = (v) => v) {
+function axes(svg, x, y, xt, yt, xLabel, yLabel, xFmt = (v) => v, yFmt = (v) => fmt(v, 2)) {
   const g = el("g", { class: "axis" }, svg);
   for (const v of yt) {
     el("line", { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v), class: "grid" }, g);
-    el("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = fmt(v, 2);
+    el("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" }, g).textContent = yFmt(v);
   }
   for (const v of xt) el("text", { x: x(v), y: H - M.b + 18, "text-anchor": "middle" }, g).textContent = xFmt(v);
   el("text", { x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", class: "axis-label" }, g).textContent = xLabel;
@@ -70,9 +70,13 @@ export function lineChart(host, opts) {
     const xsAll = series.flatMap((s) => s.xs), ysAll = series.flatMap((s) => s.ys).filter(Number.isFinite);
     const [x0, x1] = state.xDomain ?? [Math.min(...xsAll), Math.max(...xsAll)];
     const pad = (Math.max(...ysAll) - Math.min(...ysAll)) * 0.08 || 0.1;
-    const [y0, y1] = state.yDomain ?? [Math.min(...ysAll) - pad, Math.max(...ysAll) + pad];
-    const x = linearScale(x0, x1, M.l, W - M.r), y = linearScale(y0, y1, H - M.b, M.t);
-    axes(svg, x, y, niceTicks(x0, x1), niceTicks(y0, y1, 4), xLabel, yLabel);
+    const [y0, y1] = state.yDomain ?? (state.yLog
+      ? [Math.min(...ysAll) / 1.6, Math.max(...ysAll) * 1.6]
+      : [Math.min(...ysAll) - pad, Math.max(...ysAll) + pad]);
+    const x = linearScale(x0, x1, M.l, W - M.r);
+    const y = (state.yLog ? logScale : linearScale)(y0, y1, H - M.b, M.t);
+    const yt = state.yLog ? logTicks(y0, y1).filter((v, i, a) => a.length < 8 || String(v)[0] === "1") : niceTicks(y0, y1, 4);
+    axes(svg, x, y, niceTicks(x0, x1), yt, xLabel, yLabel, undefined, state.yFmt);
     if (state.band) el("rect", { x: x(state.band[0]), width: x(state.band[1]) - x(state.band[0]), y: M.t, height: H - M.b - M.t, class: "band" }, svg);
     series.forEach((s) => {
       const d = s.xs.map((v, i) => `${i ? "L" : "M"}${x(v).toFixed(1)},${y(s.ys[i]).toFixed(1)}`).join("");
