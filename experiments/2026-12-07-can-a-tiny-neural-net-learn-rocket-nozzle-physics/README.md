@@ -31,7 +31,55 @@ Fixed before running:
 - How it is scored: RMSE, plus the share of cases where the error "matters", by my own rule in `judge.py`.
 
 ## Results
-Run `uv run python experiments/2026-12-07-can-a-tiny-neural-net-learn-rocket-nozzle-physics/run.py`, then paste the table / link the chart from `results/`.
+One run (`f4c485e1`), 4,000 training cases at 0-40 km, 3,000 training steps, about 3 seconds on an M4.
+
+| Test set | RMSE (C_F) | Cases where the error matters (> 0.02) | Hypothesis said |
+|---|---|---|---|
+| 0-40 km, new cases (seen altitudes) | 0.0009 | 0% | under 5%: **right** |
+| 40-80 km (never seen) | 0.0297 | 38% | under 5%: **wrong** |
+
+So: **half right.** Inside its training range the network is basically perfect, about 20 times
+more precise than my "matters" line. Outside it, more than a third of its answers are real misses.
+
+Where it goes wrong (network minus simulation):
+
+| Nozzle size | 40 km | 50 km | 60 km | 80 km |
+|---|---|---|---|---|
+| 2x (tiny) | +0.004 | +0.020 | +0.051 | **+0.151** |
+| 16x (sea-level) | +0.000 | +0.006 | +0.024 | +0.074 |
+| 160x (vacuum) | +0.001 | -0.001 | -0.005 | +0.011 |
+
+![Where the network gets it wrong](results/error_heatmap.png)
+
+![Short vs long nozzle as the rocket climbs](results/thrust_vs_altitude.png)
+
+![How the exhaust meets the air](results/regime_map.png)
+
+![Inside the nozzle](results/nozzle_profile.png)
+
+![How often the error matters, by regime](results/matters_by_regime.png)
 
 ## What surprised me
-TODO(you): The most valuable section. What didn't match the hypothesis? What would you try next?
+- **It's always too high, never too low.** Above about 40 km the air is so thin that thrust stops
+  changing: the real curve goes flat. The network learned "thrust goes up as you climb" from 0-40 km
+  and just keeps going up. It didn't learn the physics, it learned the trend, and trends don't know
+  when to stop.
+- **It doesn't fall off a cliff at the edge.** At 50 km it's mostly still fine; the error grows the
+  further it gets from what it saw. It fails gradually, which is worse, because nothing looks wrong
+  until it's way off.
+- **The worst miss is the tiny nozzle, not the big one.** You'd guess the big vacuum nozzle is the
+  hard case, since its thrust changes the most with altitude. It's actually the easiest up high. The tiny 2x
+  nozzle, whose thrust barely changes at all, is the one the network gets most wrong (about 10% too
+  high at 80 km).
+- **"Matters" depends on the line you draw.** Inside the training range it doesn't matter where the
+  line is; the network is way under it. Outside, a looser line would make the network look much better.
+- **A good score can hide the real answer.** The average error at 40-80 km is about 0.03, which sounds
+  small. But the mistakes aren't spread out: they pile up high and on the small nozzles.
+- **The network copies the simulation's blind spots too.** At sea level the big nozzle's exhaust
+  would really peel off the wall (the red zone on the regime map). The simple simulation doesn't model
+  that, so the network learned the simulation's wrong answer perfectly. A stand-in for a model is
+  only as good as the model.
+
+**Next:** train on 0-80 km and test at 80-120 km, to see if it's the altitude or the "never seen it"
+that breaks it. Or give the network outside air pressure instead of altitude, which might be easier
+to learn. And it would be fun to try teaching it what "flat" looks like (physics-informed training).

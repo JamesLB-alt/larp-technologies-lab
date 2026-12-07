@@ -1,0 +1,27 @@
+{
+  "config": {
+    "gamma": 1.2,
+    "chamber_pressure_pa": 10000000,
+    "hidden": 32,
+    "activation": "tanh",
+    "lr": 0.01,
+    "seed": 0,
+    "n_train": 4000,
+    "n_test": 1000,
+    "steps": 3000
+  },
+  "rmse_in": 0.0008824221440590918,
+  "rmse_out": 0.029676947742700577,
+  "matters_rate_in": 0.0,
+  "matters_rate_out": 0.377,
+  "matters_by_regime_in": {
+    "under": 0.0,
+    "over": 0.0,
+    "separated": 0.0,
+    "ideal": 0.0
+  },
+  "matters_by_regime_out": {
+    "under": 0.377
+  },
+  "run_id": "f4c485e1"
+}
