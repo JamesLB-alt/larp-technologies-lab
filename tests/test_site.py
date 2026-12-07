@@ -79,7 +79,7 @@ def test_build_site_end_to_end(lab):
     assert "Older post." in (older / "index.html").read_text()
     assert (older / "results" / "accuracy.png").exists()
     assert not (older / "results" / "rows.json").exists()  # raw model outputs are not published
-    for asset in ("style.css", "sphere.js", "logo.svg"):
+    for asset in ("style.css", "sphere.js", "logo.svg", "vercel.json"):
         assert (out / asset).exists()
 
 
@@ -155,3 +155,13 @@ def test_empty_log_page_is_friendly(lab):
     (lab / "experiments").mkdir()
     build_site(lab / "experiments", lab / "site")
     assert "No finished experiments yet" in (lab / "site" / "log.html").read_text()
+
+
+def test_vercel_headers_lock_the_site_down(lab):
+    import json
+
+    (lab / "experiments").mkdir()
+    build_site(lab / "experiments", lab / "site")
+    headers = {h["key"]: h["value"] for h in json.loads((lab / "site" / "vercel.json").read_text())["headers"][0]["headers"]}
+    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    assert headers["X-Content-Type-Options"] == "nosniff"
