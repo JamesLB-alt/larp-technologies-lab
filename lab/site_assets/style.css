@@ -147,3 +147,6 @@ section.tight { padding-top: clamp(3.5rem, 8vw, 6rem); }
   .lab-stage { position: relative; top: 0; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .lab-view { flex: none; height: max(260px, 72vw); }
 }
+
+footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+footer a:hover { color: var(--fg); }

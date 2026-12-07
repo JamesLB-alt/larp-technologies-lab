@@ -3,6 +3,7 @@ from datetime import date
 
 import pytest
 
+from lab import site
 from lab.site import QUESTION_FORM, build_site, parse_experiment, render_markdown
 
 DONE = """# Does CoT help small models?
@@ -92,7 +93,7 @@ def test_every_page_is_self_contained_and_locked_down(lab):
         assert "Content-Security-Policy" in text and "script-src 'self'" in text
         assert not re.search(r'src="(https?:)?//', text), page  # no outside scripts/fonts/images/trackers
         for href in re.findall(r'href="((?:https?:)?//[^"]*)"', text):
-            assert href == QUESTION_FORM, href  # the question form is the only outside link the site makes
+            assert href in (QUESTION_FORM, site.SOURCE_URL), href  # the only two outside links the site makes
         assert "<script>" not in text  # no inline script; the sphere lives in sphere.js
 
 
@@ -263,3 +264,14 @@ def test_oversized_interactive_folder_is_refused(lab):
     _interactive(d, {"lab.js": b"", "big.json": b"0" * (1024 * 1024 + 1)})
     with pytest.raises(ValueError, match="1 MB"):
         build_site(lab / "x" / "experiments", lab / "site")
+
+
+def test_every_page_links_to_the_source_code_safely(lab):
+    make(lab, "2026-12-06-x", DONE.format(body="x"))
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    assert site.SOURCE_URL == "https://github.com/JamesLB-alt/larp-technologies-lab"
+    for page in out.rglob("*.html"):
+        links = re.findall(r'<a [^>]*href="' + re.escape(site.SOURCE_URL) + '"[^>]*>', page.read_text())
+        assert len(links) == 1, page
+        assert 'rel="noopener noreferrer"' in links[0] and 'target="_blank"' in links[0]

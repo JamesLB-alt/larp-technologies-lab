@@ -25,8 +25,10 @@ EXPERIMENTS = LAB_ROOT / "experiments"
 SITE_DIR = LAB_ROOT / "site"
 MARKER = ".larp-site"
 NAME = "LARP Technologies Lab"
-# Public Google Form for visitor questions. The only outside link the site makes; opens in a new tab.
+# Public Google Form for visitor questions; opens in a new tab.
 QUESTION_FORM = "https://example.com/question-form"
+# The lab's public source code. With the question form, the only outside links the site makes.
+SOURCE_URL = "https://github.com/JamesLB-alt/larp-technologies-lab"
 ASK_ENABLED = False  # question box switched off for now; set True to bring every Ask link back
 ASK_ATTRS = f'href="{QUESTION_FORM}" target="_blank" rel="noopener noreferrer"'
 _FOLDER = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -132,7 +134,7 @@ def _page(title: str, root: str, main: str, description: str, active: str = "", 
   <nav class="nav">{nav}</nav>
 </header>
 {main}
-<footer><span>© {date.today().year} {NAME}</span><span>Not a real company. Probably.</span><span>Built on one laptop.</span></footer>
+<footer><span>© {date.today().year} {NAME}</span><span>Not a real company. Probably.</span><span>Built on one laptop. <a href="{SOURCE_URL}" target="_blank" rel="noopener noreferrer">Source</a></span></footer>
 </body>
 </html>
 """

@@ -6,9 +6,28 @@ A personal research workspace for working like an applied scientist:
 **question -> hypothesis -> experiment -> measure -> write up what surprised you.**
 Everything runs locally on this Mac (MLX). No paid APIs, no cloud, no accounts.
 
+Live site: https://larp-technologies-lab.vercel.app
+
+## Run it yourself
+You need an Apple Silicon Mac (the lab uses MLX) and [uv](https://docs.astral.sh/uv/).
+```bash
+git clone https://github.com/JamesLB-alt/larp-technologies-lab.git ai-lab
+cd ai-lab
+uv sync            # creates .venv with the pinned dependencies
+uv run pytest      # the lab's own tests
+```
+The nozzle experiment needs no model download:
+```bash
+uv run python experiments/2026-12-07-can-a-tiny-neural-net-learn-rocket-nozzle-physics/run.py
+uv run lab site    # builds the website into site/, including the interactive lab
+```
+Experiments that use a language model need it downloaded first with `uv run lab models pull`.
+The browser tests for the interactive lab also need Node 22 or newer; without it they are skipped.
+`deploy.sh` publishes to the author's own Vercel project and will not work for anyone else.
+
 ## Daily use
 ```bash
-cd ~/ai-lab
+cd ~/ai-lab          # or wherever you cloned it
 uv run lab new "your question here"     # scaffolds experiments/<date>-<slug>/
 uv run lab ls                           # experiments and how many runs each has
 uv run lab show <part-of-name>          # logged runs for one experiment
@@ -43,3 +62,6 @@ rm -rf ~/ai-lab
 brew uninstall uv
 rm -rf ~/.cache/uv
 ```
+
+## Licence
+MIT. See `LICENSE`.
