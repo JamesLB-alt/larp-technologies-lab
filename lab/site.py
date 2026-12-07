@@ -23,6 +23,9 @@ EXPERIMENTS = LAB_ROOT / "experiments"
 SITE_DIR = LAB_ROOT / "site"
 MARKER = ".larp-site"
 NAME = "LARP Technologies Lab"
+# Public Google Form for visitor questions. The only outside link the site makes; opens in a new tab.
+QUESTION_FORM = "https://example.com/question-form"
+ASK_ATTRS = f'href="{QUESTION_FORM}" target="_blank" rel="noopener noreferrer"'
 _FOLDER = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*")
 _IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")  # no .svg: it can carry script
 _SAFE_SCHEMES = ("http://", "https://", "mailto:", "#")
@@ -91,7 +94,7 @@ def _page(title: str, root: str, main: str, description: str, active: str = "") 
     e = html.escape
     nav = "".join(
         f'<a{" class=\"active\"" if label == active else ""} href="{root}{href}">{label}</a>' for label, href in TABS
-    )
+    ) + f'<a class="ask" {ASK_ATTRS}>Ask ↗</a>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -143,6 +146,8 @@ FAQ = [
     ("Where does the compute come from?", "One laptop. No GPUs were rented in the making of this lab."),
     ("Are the results peer reviewed?", "Every experiment states its hypothesis before it runs, which is more than some papers do. "
      "Beyond that: no, and please don't cite us."),
+    ("How do I ask a question?", "Use the Ask button. It's a short Google Form: your question, plus a name if you want "
+     "credit. No email, no sign-in."),
     ("Can I join?", "It's a one-person lab for now. Hiring freeze is self-imposed. Also I'm broke."),
 ]
 EMPTY_LOG = '<p class="empty">No finished experiments yet. The lab is thinking. (Or procrastinating.)</p>'
@@ -196,8 +201,14 @@ def _index(posts: list[Post]) -> str:
   <div class="label-row"><p class="label">(03) Latest from the log</p>{more}</div>
   {_log_list(posts[:HOME_POSTS])}
 </section>
+<section class="ask-section" id="ask">
+  <p class="label">(04) Ask the lab</p>
+  <p class="statement">Got a question? <em>No question is too random.</em></p>
+  <p class="small">Drop it in the question box. It's free. Every question gets read, and the ones we can test turn into experiments in the log.</p>
+  <a class="ask-button" {ASK_ATTRS}>Ask a question ↗</a>
+</section>
 <section class="faq" id="faq">
-  <p class="label">(04) FAQ</p>
+  <p class="label">(05) FAQ</p>
   {faq}
 </section>
 </main>
@@ -225,8 +236,9 @@ def _research_page() -> str:
   <p class="label">The method</p>
   <ol class="method">{method}</ol>
 </section>
-<section>
+<section class="ask-row">
   <a class="more big" href="log.html">Read the research log →</a>
+  <a class="ask-button" {ASK_ATTRS}>Ask a question ↗</a>
 </section>
 </main>"""
     return _page(f"Research · {NAME}", "", main, "The research areas and method of LARP Technologies Lab.", active="Research")
@@ -246,6 +258,10 @@ def _log_page(posts: list[Post]) -> str:
   <h1>Every experiment, <em>including the embarrassing ones.</em></h1>
 </header>
 {body}
+<section class="ask-row">
+  <p class="small">Want to see your question in here?</p>
+  <a class="ask-button" {ASK_ATTRS}>Ask a question ↗</a>
+</section>
 </main>"""
     return _page(f"Research log · {NAME}", "", main, "Every finished LARP Technologies Lab experiment.", active="Log")
 

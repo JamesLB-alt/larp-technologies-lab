@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from lab.site import build_site, parse_experiment, render_markdown
+from lab.site import QUESTION_FORM, build_site, parse_experiment, render_markdown
 
 DONE = """# Does CoT help small models?
 
@@ -90,7 +90,9 @@ def test_every_page_is_self_contained_and_locked_down(lab):
     for page in out.rglob("*.html"):
         text = page.read_text()
         assert "Content-Security-Policy" in text and "script-src 'self'" in text
-        assert not re.search(r'(src|href)="(https?:)?//', text), page  # no outside scripts/fonts/trackers
+        assert not re.search(r'src="(https?:)?//', text), page  # no outside scripts/fonts/images/trackers
+        for href in re.findall(r'href="((?:https?:)?//[^"]*)"', text):
+            assert href == QUESTION_FORM, href  # the question form is the only outside link the site makes
         assert "<script>" not in text  # no inline script; the sphere lives in sphere.js
 
 
@@ -175,3 +177,17 @@ def test_nav_font_is_self_hosted_with_its_license(lab):
     assert "SIL Open Font License" in (out / "fonts" / "SpaceMono-OFL.txt").read_text()
     css = (out / "style.css").read_text()
     assert 'url("fonts/SpaceMono-Regular.ttf")' in css and "googleapis" not in css
+
+
+def test_ask_a_question_links_to_the_form_safely(lab):
+    (lab / "experiments").mkdir()
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    assert QUESTION_FORM.startswith("https://example.com/question-form") and QUESTION_FORM.endswith("/viewform")
+    for page in ("index.html", "log.html", "research.html"):
+        text = (out / page).read_text()
+        links = re.findall(r'<a [^>]*href="' + re.escape(QUESTION_FORM) + '"[^>]*>', text)
+        assert links, page
+        for a in links:
+            assert 'rel="noopener noreferrer"' in a and 'target="_blank"' in a
+    assert "Ask the lab" in (out / "index.html").read_text()

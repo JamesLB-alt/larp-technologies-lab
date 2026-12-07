@@ -36,7 +36,7 @@ section { padding: clamp(5rem, 12vw, 9rem) var(--pad) 0; }
 .label { font: 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 2.5rem; }
 .statement { margin: 0; max-width: 18ch; font-size: clamp(2.2rem, 6vw, 5.2rem); line-height: 1; letter-spacing: -0.035em; font-weight: 500; }
 .statement em { font-style: normal; color: var(--muted); }
-.about p.small { max-width: 46ch; color: var(--muted); margin-top: 2rem; }
+p.small { max-width: 46ch; color: var(--muted); margin-top: 2rem; }
 
 .areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); border-top: 1px solid var(--line); }
 .area { padding: 2rem 2rem 2.5rem 0; border-bottom: 1px solid var(--line); }
@@ -115,3 +115,13 @@ section.tight { padding-top: clamp(3.5rem, 8vw, 6rem); }
 @media (max-width: 720px) { .area-row { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .method { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .method { grid-template-columns: 1fr; } }
+
+/* ask the lab */
+.nav a.ask { color: var(--fg); opacity: 1; }
+.ask-button { display: inline-block; margin-top: 2.2rem; padding: 1rem 1.6rem; border: 1px solid var(--fg); color: var(--fg);
+  font: 13px/1 "Space Mono", var(--mono); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none;
+  transition: background 0.2s, color 0.2s; }
+.ask-button:hover, .ask-button:focus-visible { background: var(--fg); color: var(--bg); }
+.ask-row { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
+.ask-row .ask-button { margin-top: 0; }
+.ask-row .small { color: var(--muted); margin: 0; }
