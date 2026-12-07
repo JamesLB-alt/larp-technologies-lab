@@ -125,7 +125,7 @@ FAQ = [
     ("Where does the compute come from?", "One laptop. No GPUs were rented in the making of this lab."),
     ("Are the results peer reviewed?", "Every experiment states its hypothesis before it runs, which is more than some papers do. "
      "Beyond that: no, and please don't cite us."),
-    ("Can I join?", "It's a one-person lab for now. Hiring freeze is self-imposed."),
+    ("Can I join?", "It's a one-person lab for now. Hiring freeze is self-imposed. Also I'm broke."),
 ]
 
 
