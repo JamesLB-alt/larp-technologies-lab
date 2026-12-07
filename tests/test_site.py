@@ -273,5 +273,18 @@ def test_every_page_links_to_the_source_code_safely(lab):
     assert site.SOURCE_URL == "https://github.com/JamesLB-alt/larp-technologies-lab"
     for page in out.rglob("*.html"):
         links = re.findall(r'<a [^>]*href="' + re.escape(site.SOURCE_URL) + '"[^>]*>', page.read_text())
-        assert len(links) == 1, page
-        assert 'rel="noopener noreferrer"' in links[0] and 'target="_blank"' in links[0]
+        assert links, page
+        for a in links:
+            assert 'rel="noopener noreferrer"' in a and 'target="_blank"' in a
+
+
+def test_faq_says_anyone_can_contribute_and_links_to_the_code(lab):
+    make(lab, "2026-12-06-x", DONE.format(body="x"))
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    index = (out / "index.html").read_text()
+    faq = index[index.index('id="faq"'):]
+    m = re.search(r"<details><summary>Can I contribute\?</summary><p>(.*?)</p></details>", faq)
+    assert m, "contribute question missing from the FAQ"
+    assert m.group(1).startswith("Absolutely!")
+    assert f'<a href="{site.SOURCE_URL}" target="_blank" rel="noopener noreferrer">' in m.group(1)
