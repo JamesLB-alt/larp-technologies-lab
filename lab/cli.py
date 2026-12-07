@@ -116,6 +116,23 @@ def _cmd_models(args) -> int:
     return 0
 
 
+def _cmd_site(_args) -> int:
+    from lab.site import SITE_DIR, build_site
+
+    try:
+        posts = build_site()
+    except RuntimeError as e:
+        console.print(f"[red]Refused:[/red] {escape(str(e))}")
+        return 1
+    drafts = [d.name for d in EXPERIMENTS.iterdir() if d.is_dir() and not d.name.startswith("_")
+              and d.name not in {p.slug for p in posts}] if EXPERIMENTS.exists() else []
+    console.print(f"Built {len(posts)} post(s) into {escape(str(SITE_DIR))}")
+    if drafts:
+        console.print(f"Hidden as drafts (still have TODO(you)): {escape(', '.join(drafts))}")
+    console.print("Preview: uv run python -m http.server 8795 --bind 127.0.0.1 --directory site")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="lab", description="LARP Technologies Lab: your local AI research lab.")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -126,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("show", help="show one experiment's runs")
     p.add_argument("experiment")
     p.set_defaults(fn=_cmd_show)
+    sub.add_parser("site", help="build the LARP Technologies Lab website from finished experiments").set_defaults(fn=_cmd_site)
     p = sub.add_parser("models", help="list, pull or remove local models")
     p.set_defaults(fn=_cmd_models, action="list", repo_id=None)
     msub = p.add_subparsers(dest="action")

@@ -1,0 +1,128 @@
+import re
+from datetime import date
+
+import pytest
+
+from lab.site import build_site, parse_experiment, render_markdown
+
+DONE = """# Does CoT help small models?
+
+_Started 2026-12-06_
+
+## Question
+Does CoT help?
+
+## Hypothesis
+CoT helps the 1.5B model more than the 0.5B one.
+
+## Results
+![chart](results/accuracy.png)
+
+{body}
+"""
+DRAFT = DONE.replace("CoT helps the 1.5B model more than the 0.5B one.", "TODO(you): What do you expect?")
+
+
+def make(root, name, text, files=()):
+    d = root / "experiments" / name
+    (d / "results").mkdir(parents=True)
+    (d / "README.md").write_text(text)
+    for f in files:
+        (d / "results" / f).write_bytes(b"x")
+    return d
+
+
+@pytest.fixture
+def lab(tmp_path):
+    return tmp_path
+
+
+def test_parse_finished_experiment(lab):
+    d = make(lab, "2026-12-06-does-cot-help", DONE.format(body="word " * 440))
+    post = parse_experiment(d)
+    assert post.slug == "2026-12-06-does-cot-help"
+    assert post.title == "Does CoT help small models?"
+    assert post.date == date(2026, 12, 6)
+    assert post.read_minutes == 2
+    assert "<h1" not in post.html  # title is rendered by the page, not twice
+    assert "Started" not in post.html
+
+
+def test_drafts_and_odd_folders_are_hidden(lab):
+    assert parse_experiment(make(lab, "2026-12-06-draft", DRAFT)) is None
+    assert parse_experiment(make(lab, "_template", DONE.format(body=""))) is None
+    assert parse_experiment(make(lab, "Bad Name!", DONE.format(body=""))) is None
+    assert parse_experiment(make(lab, "no-date-prefix", DONE.format(body=""))) is None
+
+
+def test_raw_html_and_script_links_are_neutralised():
+    html = render_markdown('<script>alert(1)</script> [a](javascript:alert(1)) [b](https://ok.example) [c](#x) ![i](data:text/html,x)')
+    assert "<script" not in html and "&lt;script&gt;" in html
+    assert "javascript:" not in html and "data:" not in html
+    assert 'href="https://ok.example"' in html and 'href="#x"' in html
+
+
+def test_build_site_end_to_end(lab):
+    make(lab, "2026-12-01-older", DONE.format(body="Older post."), files=["accuracy.png", "rows.json"])
+    make(lab, "2026-12-06-newer", DONE.format(body="Newer post."))
+    make(lab, "2026-12-07-draft", DRAFT)
+    out = lab / "site"
+    posts = build_site(lab / "experiments", out)
+    assert [p.slug for p in posts] == ["2026-12-06-newer", "2026-12-01-older"]
+
+    index = (out / "index.html").read_text()
+    assert index.index("2026-12-06-newer") < index.index("2026-12-01-older")
+    assert "2026-12-07-draft" not in index
+    assert "DEC 06, 2026" in index and "LARP Technologies Lab" in index
+
+    older = out / "posts" / "2026-12-01-older"
+    assert "Older post." in (older / "index.html").read_text()
+    assert (older / "results" / "accuracy.png").exists()
+    assert not (older / "results" / "rows.json").exists()  # raw model outputs are not published
+    for asset in ("style.css", "sphere.js", "logo.svg"):
+        assert (out / asset).exists()
+
+
+def test_every_page_is_self_contained_and_locked_down(lab):
+    make(lab, "2026-12-06-x", DONE.format(body="x"))
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    for page in out.rglob("*.html"):
+        text = page.read_text()
+        assert "Content-Security-Policy" in text and "script-src 'self'" in text
+        assert not re.search(r'(src|href)="(https?:)?//', text), page  # no outside scripts/fonts/trackers
+        assert "<script>" not in text  # no inline script; the sphere lives in sphere.js
+
+
+def test_empty_log_has_a_friendly_message(lab):
+    (lab / "experiments").mkdir()
+    build_site(lab / "experiments", lab / "site")
+    assert "No finished experiments yet" in (lab / "site" / "index.html").read_text()
+
+
+def test_rebuild_drops_unpublished_posts(lab):
+    d = make(lab, "2026-12-06-x", DONE.format(body="x"))
+    out = lab / "site"
+    build_site(lab / "experiments", out)
+    (d / "README.md").write_text(DRAFT)
+    build_site(lab / "experiments", out)
+    assert not (out / "posts" / "2026-12-06-x").exists()
+
+
+def test_refuses_to_wipe_a_folder_it_did_not_make(lab):
+    (lab / "experiments").mkdir()
+    precious = lab / "precious"
+    precious.mkdir()
+    (precious / "thesis.docx").write_text("do not delete")
+    with pytest.raises(RuntimeError, match="not a LARP site"):
+        build_site(lab / "experiments", precious)
+    assert (precious / "thesis.docx").exists()
+
+
+def test_symlinked_chart_is_not_followed(lab, tmp_path_factory):
+    secret = tmp_path_factory.mktemp("outside") / "secret.png"
+    secret.write_bytes(b"secret")
+    d = make(lab, "2026-12-06-x", DONE.format(body="x"))
+    (d / "results" / "accuracy.png").symlink_to(secret)
+    build_site(lab / "experiments", lab / "site")
+    assert not (lab / "site" / "posts" / "2026-12-06-x" / "results" / "accuracy.png").exists()

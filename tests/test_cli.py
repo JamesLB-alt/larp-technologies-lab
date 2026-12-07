@@ -36,3 +36,11 @@ def test_same_question_twice_never_overwrites(tmp_path):
 def test_cli_smoke(capsys):
     assert main(["ls"]) == 0
     assert main(["models"]) == 0
+
+
+def test_cli_site_builds(monkeypatch, tmp_path):
+    from lab import site
+
+    calls = []
+    monkeypatch.setattr(site, "build_site", lambda *a, **k: calls.append(1) or [])
+    assert main(["site"]) == 0 and calls == [1]
