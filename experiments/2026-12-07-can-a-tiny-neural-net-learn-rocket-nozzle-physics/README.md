@@ -6,8 +6,17 @@ _Started 2026-12-07_
 Can a tiny neural net learn rocket nozzle physics?
 
 ## Hypothesis
-TODO(you): What do you expect to happen, and why? Write it BEFORE running anything.
-A hypothesis you can't be wrong about isn't one.
+**Yes.** With proper training, a small network can learn the nozzle physics well enough to stand in
+for the equations, and it will stay accurate even at altitudes it never trained on. My reasoning:
+the physics is smooth (no sudden jumps), so with enough examples a model should pick up the real
+pattern rather than memorise points, and a well-trained model is very precise.
+
+Fixed before running:
+- **"Matters"** = the network is off by more than **0.02** in thrust coefficient, about 1% of a
+  typical nozzle's thrust (see `judge.py`).
+- **0-40 km, new cases (seen altitudes):** RMSE below **0.01**, and under **5%** of cases matter.
+- **40-80 km (never seen):** still under **5%** of cases matter.
+- **I'm wrong if** either test set has 5% or more cases that matter.
 
 ## Setup
 - Models: a tiny neural network (2 inputs -> 32 -> 32 -> 1, MLX), trained from scratch in seconds.
@@ -20,11 +29,6 @@ A hypothesis you can't be wrong about isn't one.
   Results are also split by regime: under-expanded, ideal, over-expanded, and "flow separation likely",
   where the simulation itself isn't trustworthy.
 - How it is scored: RMSE, plus the share of cases where the error "matters", by my own rule in `judge.py`.
-
-### My TODOs
-1. `nozzle.py: mach_from_area_ratio`, the core flow calculation (tests: `test_mach_todo.py`)
-2. `judge.py: matters`, when is the network's error big enough to count?
-3. The Hypothesis above, before running anything
 
 ## Results
 Run `uv run python experiments/2026-12-07-can-a-tiny-neural-net-learn-rocket-nozzle-physics/run.py`, then paste the table / link the chart from `results/`.
