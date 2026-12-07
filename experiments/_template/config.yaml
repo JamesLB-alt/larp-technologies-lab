@@ -1,0 +1,4 @@
+# Everything that defines a run lives here, so a result can always be traced to its settings.
+model: mlx-community/Qwen2.5-0.5B-Instruct-4bit
+max_tokens: 64
+seed: 0
