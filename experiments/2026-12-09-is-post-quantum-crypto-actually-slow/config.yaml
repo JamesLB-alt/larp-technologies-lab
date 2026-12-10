@@ -1,0 +1,20 @@
+# Everything that defines a run lives here, so a result can always be traced to its settings.
+# All crypto comes from this OpenSSL binary (vetted library). The lab never implements crypto itself.
+openssl: /opt/homebrew/bin/openssl
+repeats: 5        # each benchmark runs this many times; the median is reported
+seconds: 1        # how long each `openssl speed` measurement runs
+speed:
+  # key exchange
+  - {label: X25519, args: [-kem-algorithms, X25519], row: X25519}
+  - {label: ECDH P-256, args: [ecdhp256], row: "256 bits ecdh (prime256v1)"}
+  - {label: ML-KEM-512, args: [-kem-algorithms, ML-KEM-512], row: ML-KEM-512}
+  - {label: ML-KEM-768, args: [-kem-algorithms, ML-KEM-768], row: ML-KEM-768}
+  - {label: ML-KEM-1024, args: [-kem-algorithms, ML-KEM-1024], row: ML-KEM-1024}
+  - {label: X25519MLKEM768, args: [-kem-algorithms, X25519MLKEM768], row: X25519MLKEM768}
+  # signatures
+  - {label: Ed25519, args: [ed25519], row: "253 bits EC (Ed25519)"}
+  - {label: ECDSA P-256, args: [ecdsap256], row: "256 bits EC (prime256v1)"}
+  - {label: RSA-2048, args: [rsa2048], row: rsa2048}
+  - {label: ML-DSA-44, args: [-signature-algorithms, ML-DSA-44], row: ML-DSA-44}
+  - {label: ML-DSA-65, args: [-signature-algorithms, ML-DSA-65], row: ML-DSA-65}
+  - {label: ML-DSA-87, args: [-signature-algorithms, ML-DSA-87], row: ML-DSA-87}
