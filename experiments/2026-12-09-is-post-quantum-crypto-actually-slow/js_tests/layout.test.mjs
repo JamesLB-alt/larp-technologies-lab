@@ -15,6 +15,7 @@ test("stacked segments touch and add up to the total", () => {
   assert.equal(segments.at(-1).y1, total);
   for (let i = 1; i < segments.length; i++) assert.equal(segments[i].y0, segments[i - 1].y1);
   for (const s of segments) assert.equal(s.y1 - s.y0, s.bytes);
+  for (const s of segments) assert.equal(s.pieceBytes, ps.find((p) => p.id === s.id).bytes); // hover shows the whole piece
 });
 
 test("split conserves bytes across three flights", () => {

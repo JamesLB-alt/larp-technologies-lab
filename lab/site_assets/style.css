@@ -77,6 +77,8 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
 .body pre { background: rgba(255, 255, 255, 0.06); padding: 1rem 1.2rem; overflow-x: auto; }
 .body pre code { background: none; padding: 0; }
 .body table { border-collapse: collapse; width: 100%; font: 14px var(--mono); }
+/* wide results tables scroll inside the page on phones instead of widening it */
+@media (max-width: 720px) { .body table { display: block; overflow-x: auto; } }
 .body th, .body td { border-bottom: 1px solid var(--line); padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; }
 .body blockquote { margin: 0; padding-left: 1.2rem; border-left: 2px solid var(--fg); color: var(--muted); }
 figure { margin: 2rem 0; }

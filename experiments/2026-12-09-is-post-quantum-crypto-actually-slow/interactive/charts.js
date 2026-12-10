@@ -125,7 +125,7 @@ export function bytesChart(host, { rows, budget }) {
       el("text", { x: bx + bw / 2, y: H - M.b + 18, "text-anchor": "middle", class: "tick" }, g).textContent = r.name;
     });
     el("line", { x1: M.l, x2: W - M.r, y1: y(budget), y2: y(budget), class: "budget" }, g);
-    el("text", { x: W - M.r, y: y(budget) - 6, "text-anchor": "end", class: "legend" }, g).textContent =
+    el("text", { x: M.l + 8, y: y(budget) - 6, "text-anchor": "start", class: "legend" }, g).textContent =
       `first flight ${bytes(budget)}: over it = an extra round trip`;
     el("text", { x: 14, y: (M.t + H - M.b) / 2, transform: `rotate(-90 14 ${(M.t + H - M.b) / 2})`, "text-anchor": "middle",
       class: "axis-label" }, g).textContent = "crypto bytes (model)";

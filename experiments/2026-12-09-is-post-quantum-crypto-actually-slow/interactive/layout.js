@@ -18,7 +18,7 @@ export function stack(pieces, budget) {
     while (left > 0) {
       const flight = flightAt(y, budget);
       const take = Math.min(left, flightTop(flight, budget) - y);
-      segments.push({ id: p.id, name: p.name, algo: p.algo, pq: p.pq, from: p.from, bytes: take, y0: y, y1: y + take, flight });
+      segments.push({ id: p.id, name: p.name, algo: p.algo, pq: p.pq, from: p.from, pieceBytes: p.bytes, bytes: take, y0: y, y1: y + take, flight });
       y += take;
       left -= take;
     }

@@ -71,7 +71,7 @@ export function insidePolygon([x, y], pts) {
 const BOX_X = [2.2, 4.4], BOX_Z = [-1, 1];
 const SLAB_X = [2.45, 4.15], SLAB_Z = [-0.75, 0.75];
 const BOX_H = 5;   // world units for the 14,600-byte budget at 1x
-const CEIL = 9.5;  // nothing is drawn taller than this (10x zoom runs off the top)
+const CEIL = 6.3;  // nothing is drawn taller than this (10x zoom runs off the top)
 const CLIENT_AT = [-6.4, 1.2, 0], SERVER_AT = [6.6, 2.2, 0];
 const FIXED = [
   { min: [-8, 0, -1.2], max: [-5, 0.16, 1.2], ref: "laptop", base: 70 },
@@ -106,9 +106,11 @@ export class HandshakeView {
     if (!this.reduced) requestAnimationFrame((t) => this._loop(t));
   }
 
-  setScene(scene) {
+  // replay = false keeps the animation where it is (e.g. when only the zoom changes).
+  setScene(scene, replay = true) {
     this.scene = { ...scene, phaseList: phases(scene.flights) };
-    this.replay();
+    if (replay) this.replay();
+    else this.draw();
   }
 
   replay() {
@@ -231,7 +233,7 @@ export class HandshakeView {
   draw(now = performance.now()) {
     const { ctx, w, h } = this;
     if (!ctx) return;
-    const cam = { cx: w / 2, cy: h * 0.64, scale: Math.min(w / 19, h / 11), dist: 40 };
+    const cam = { cx: w / 2, cy: h * 0.8, scale: Math.min(w / 15.5, h / 8.6), dist: 40 };
     const view = { yaw: this.yaw, pitch: this.pitch, cam };
     const t = this._elapsed(now);
     ctx.clearRect(0, 0, w, h);
@@ -250,8 +252,9 @@ export class HandshakeView {
         ctx.fill();
       }
       const hot = this.hover && q.object.seg && q.object.seg.id === this.hover.id;
-      ctx.strokeStyle = hot ? "#f2f2f2" : q.object.seg ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.22)";
-      ctx.lineWidth = hot ? 1.6 : 0.8;
+      const overflow = q.object.seg?.flight > 1; // didn't fit in the first flight: outlined bright
+      ctx.strokeStyle = hot || overflow ? "#f2f2f2" : q.object.seg ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.22)";
+      ctx.lineWidth = hot ? 1.8 : overflow ? 1.3 : 0.8;
       ctx.stroke();
     }
     this.lastQuads = quads;
@@ -297,11 +300,13 @@ export class HandshakeView {
     ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.setLineDash([]);
-    const [lx, ly] = project(rotate([x1 + 0.2, shown, z1], view.yaw, view.pitch), view.cam);
+    // label sits to the left of the box, level with its top (or the visible part at 10x)
+    const [lx, ly] = project(rotate([x0, shown, z1], view.yaw, view.pitch), view.cam);
     ctx.font = '11px "Space Mono", ui-monospace, monospace';
     ctx.fillStyle = "#f2f2f2";
-    ctx.textAlign = "left";
-    ctx.fillText(top <= CEIL ? "FIRST FLIGHT · 14,600 B" : "FIRST FLIGHT · 14,600 B ↑ (off scale at 10×)", lx + 6, ly);
+    ctx.textAlign = "right";
+    ctx.fillText("FIRST FLIGHT · 14,600 B", lx - 10, ly + 4);
+    if (top > CEIL) ctx.fillText("↑ off scale at 10×", lx - 10, ly + 20);
   }
 
   _labels(view, t) {
@@ -320,5 +325,10 @@ export class HandshakeView {
     ctx.textAlign = "left";
     ctx.fillStyle = "#f2f2f2";
     ctx.fillText(PHASE_TEXT(name, s.flights), 16, 24);
+    if (this.hover) {
+      const hv = this.hover;
+      ctx.fillStyle = "rgba(242,242,242,0.75)";
+      ctx.fillText(`${hv.name} · ${hv.pieceBytes.toLocaleString("en-US")} B${hv.flight > 1 ? " · in flight " + hv.flight : ""}`, 16, 44);
+    }
   }
 }
