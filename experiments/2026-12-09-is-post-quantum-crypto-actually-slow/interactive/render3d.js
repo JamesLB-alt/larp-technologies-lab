@@ -67,6 +67,18 @@ export function insidePolygon([x, y], pts) {
   return inside;
 }
 
+// World units per byte. At 1x the scale shrinks (if needed) so the tallest possible pick still fits
+// under the ceiling, keeping every slab strictly proportional; 10x multiplies it for the small ones.
+export function heightScale({ budget, maxBytes, zoom, boxHeight, ceil }) {
+  return Math.min(boxHeight / budget, maxBytes > 0 ? ceil / maxBytes : Infinity) * zoom;
+}
+
+// Bytes that sit above the ceiling at this scale (drawn cut off, so the page says how many).
+export function clippedBytes(segments, upb, ceil) {
+  const limit = ceil / upb;
+  return segments.reduce((a, s) => a + Math.max(0, s.y1 - Math.max(s.y0, limit)), 0);
+}
+
 // ---------- the scene ----------
 const BOX_X = [2.2, 4.4], BOX_Z = [-1, 1];
 const SLAB_X = [2.45, 4.15], SLAB_Z = [-0.75, 0.75];
@@ -160,7 +172,10 @@ export class HandshakeView {
     };
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", () => (drag = null));
-    c.addEventListener("pointerleave", () => this._setHover(null));
+    // A finger "leaves" right after every tap, so only a mouse leaving clears the pick.
+    c.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") this._setHover(null);
+    });
   }
 
   _hoverAt(p) {
@@ -193,7 +208,7 @@ export class HandshakeView {
     const s = this.scene;
     const objs = FIXED.map((o) => ({ ...o }));
     if (!s) return objs;
-    const upb = (BOX_H / s.budget) * s.zoom; // world units per byte
+    const upb = this._upb();
     for (const seg of s.segments) {
       const p = progress(seg, t, s.phaseList, this.reduced);
       if (p <= 0) continue;
@@ -213,6 +228,11 @@ export class HandshakeView {
       objs.push({ min: [x - 0.18, y - 0.18, -0.18], max: [x + 0.18, y + 0.18, 0.18], ref: "ack", base: 242 });
     }
     return objs;
+  }
+
+  _upb() {
+    const s = this.scene;
+    return heightScale({ budget: s.budget, maxBytes: s.maxBytes ?? 0, zoom: s.zoom, boxHeight: BOX_H, ceil: CEIL });
   }
 
   _hatchPattern() {
@@ -283,7 +303,7 @@ export class HandshakeView {
     const s = this.scene;
     if (!s) return;
     const ctx = this.ctx;
-    const top = BOX_H * s.zoom, shown = Math.min(top, CEIL);
+    const top = s.budget * this._upb(), shown = Math.min(top, CEIL);
     const [x0, x1] = BOX_X, [z0, z1] = BOX_Z;
     ctx.beginPath();
     for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) this._line([x, 0, z], [x, shown, z], view);
@@ -307,6 +327,8 @@ export class HandshakeView {
     ctx.textAlign = "right";
     ctx.fillText("FIRST FLIGHT · 14,600 B", lx - 10, ly + 4);
     if (top > CEIL) ctx.fillText("↑ off scale at 10×", lx - 10, ly + 20);
+    const cut = clippedBytes(s.segments, this._upb(), CEIL);
+    if (cut > 0) ctx.fillText(`↑ ${Math.round(cut).toLocaleString("en-US")} B more above`, lx - 10, ly + (top > CEIL ? 36 : 20));
   }
 
   _labels(view, t) {

@@ -1,7 +1,7 @@
 // Interactive lab for "Is post-quantum crypto actually slow?"
 // Every number comes from results.json, exported from the real run. The maths mirrors handshake.py and judge.py.
 import { HandshakeView } from "./render3d.js";
-import { cost, isPQ, pieces, waitingMs } from "./model.js";
+import { cost, handshakeBytes, isPQ, pieces, waitingMs } from "./model.js";
 import { stack } from "./layout.js";
 import { bytesChart, speedChart } from "./charts.js";
 
@@ -36,6 +36,8 @@ async function main() {
   const res = await fetch("results.json");
   if (!res.ok) throw new Error("results.json");
   const data = await res.json();
+  // the tallest stack any pick can make: sets the 1x height scale so nothing is cut off
+  const maxBytes = Math.max(...data.kems.flatMap((k) => data.sigs.map((s) => handshakeBytes(k, s, data))));
   const state = { preset: "post-quantum", kem: data.setups["post-quantum"].kem, sig: data.setups["post-quantum"].sig, rtt: 50, zoom: 1 };
 
   // ---------- controls ----------
@@ -130,7 +132,7 @@ async function main() {
     speed?.highlight([state.kem, state.sig]);
     bytesC?.update(state.preset ? null : { name: "your pick", bytes: c.bytes });
 
-    view.setScene({ segments: layout.segments, flights: layout.flights, budget: data.budget, zoom: state.zoom }, rebuild);
+    view.setScene({ segments: layout.segments, flights: layout.flights, budget: data.budget, zoom: state.zoom, maxBytes }, rebuild);
   }
   set({});
 }
