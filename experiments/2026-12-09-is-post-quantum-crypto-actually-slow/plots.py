@@ -6,6 +6,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
 CLASSICAL, PQ = "#4C72B0", "#DD8452"
 NOTE = "one M4 laptop, OpenSSL, single core"
@@ -27,7 +28,7 @@ def _tidy(ax) -> None:
 
 def _legend(ax) -> None:
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=CLASSICAL), plt.Rectangle((0, 0), 1, 1, color=PQ)],
-              labels=["classical", "post-quantum"], frameon=False, loc="lower right")
+              labels=["classical", "post-quantum"], frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0))
 
 
 def speed_chart(speeds: dict, kems: list[str], sigs: list[str], out: Path) -> None:
@@ -43,6 +44,9 @@ def speed_chart(speeds: dict, kems: list[str], sigs: list[str], out: Path) -> No
         ax.barh(y, med, xerr=err, color=[PQ if r[2] else CLASSICAL for r in rows], ecolor="#333", capsize=2)
         ax.set_yticks(y, [r[0] for r in rows], fontsize=8)
         ax.set_xscale("log")
+        ax.xaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.xaxis.set_minor_formatter(NullFormatter())
         ax.set_title(title, loc="left")
         _tidy(ax)
     axes[0].set_title(f"Key exchange   ({NOTE})", loc="left")
