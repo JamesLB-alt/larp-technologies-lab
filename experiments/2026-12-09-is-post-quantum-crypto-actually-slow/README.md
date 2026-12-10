@@ -6,8 +6,15 @@ _Started 2026-12-09_
 Is post-quantum crypto actually slow?
 
 ## Hypothesis
-TODO(you): What do you expect to happen, and why? Write it BEFORE running anything.
-A hypothesis you can't be wrong about isn't one.
+**Yes, faster.** I expect post-quantum crypto to beat the regular stuff on speed, not just be safer
+against quantum computers. (Safer is what it's designed for, but this experiment can't measure that,
+so it isn't part of the test.)
+
+Fixed before running, measured as median CPU time for one handshake's worth of work:
+
+- **Key exchange:** ML-KEM-768 is at least **2x faster** than X25519 (keygen + encaps + decaps).
+- **Signatures:** ML-DSA-65 is at least **2x faster** than ECDSA P-256 (1 sign + 3 verifies, as in one handshake).
+- **I'm wrong if** either one is less than 2x faster than the regular version it replaces.
 
 ## Setup
 - Tools: OpenSSL (Homebrew build, version recorded with every run) on one M4 MacBook. No crypto is
