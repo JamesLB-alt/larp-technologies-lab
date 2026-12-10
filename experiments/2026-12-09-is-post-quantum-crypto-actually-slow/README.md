@@ -59,7 +59,12 @@ One run (`0e2e750c`), OpenSSL 4.1.0, one M4 MacBook, single core, 5 repeats per 
 - Signatures are where post-quantum is slower: ML-DSA-65 signing takes 319 µs vs 11 µs for ECDSA.
 - CPU never crossed the 1 ms line, even fully post-quantum. Bytes did: the fully post-quantum
   handshake goes over the 14,600-byte first flight, which costs an extra network round trip.
-- Charts: `results/speed.png`, `results/sizes.png`, `results/handshake.png`.
+
+![Crypto bytes in one handshake, against the first-flight budget](results/handshake.png)
+
+![Microseconds per operation, classical vs post-quantum](results/speed.png)
+
+![Bytes per key, ciphertext and signature](results/sizes.png)
 
 ## What surprised me
 - **I was wrong twice, for two different reasons.** Key exchange really is fast: ML-KEM even beat
