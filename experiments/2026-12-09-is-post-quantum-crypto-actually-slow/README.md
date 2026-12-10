@@ -62,4 +62,27 @@ One run (`0e2e750c`), OpenSSL 4.1.0, one M4 MacBook, single core, 5 repeats per 
 - Charts: `results/speed.png`, `results/sizes.png`, `results/handshake.png`.
 
 ## What surprised me
-TODO(you): The most valuable section. What didn't match the hypothesis? What would you try next?
+- **I was wrong twice, for two different reasons.** Key exchange really is fast: ML-KEM even beat
+  X25519, just not by 2x. Signatures went the other way: ML-DSA was almost 5x *slower* than ECDSA.
+  "Post-quantum" isn't one thing with one speed.
+- **Signing is the slow part, not checking.** Verifying an ML-DSA signature is only about 2x slower
+  than ECDSA. Signing is about 30x slower (319 µs vs 11 µs).
+- **Speed was never the real problem.** Even fully post-quantum, one handshake used about 0.6 ms of
+  CPU, under my 1 ms line. Nobody would feel that. What actually costs something is size: the fully
+  post-quantum handshake goes over 14,600 bytes, and that means an extra trip across the network,
+  which is way slower than any of the maths.
+- **What browsers use today is almost free.** The hybrid only adds about 60 µs. The hard part of
+  switching isn't the key exchange, it's the certificates: two ML-DSA keys and signatures are where
+  most of the 16 KB comes from.
+- **My own "matters" line might be too strict.** It flags the hybrid for being 2 KB bigger, even
+  though that still fits in one flight with no extra round trip. The round trip is what people feel,
+  so 1 KB was probably the wrong line.
+- **Old RSA has the fastest check on the whole chart.** RSA verifies in about 8 µs, but making an RSA
+  key took about 24 ms, way slower than anything else here.
+- **The real handshake is even bigger than my model.** It only counts the crypto bytes, and real
+  certificates carry extra fields on top, so the fully post-quantum version would go over the
+  budget even sooner.
+
+**Next:** try the smaller ML-DSA-44 in the certificates and see if it fits under the budget. Then
+measure a real TLS handshake locally (OpenSSL client and server on this laptop) instead of my model,
+and try the same benchmark on a phone, where both CPU and network are slower.
