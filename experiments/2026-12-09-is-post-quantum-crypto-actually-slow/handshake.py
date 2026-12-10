@@ -31,15 +31,19 @@ def extra_round_trips(total_bytes: int, budget: int = BUDGET) -> int:
     return flights - 1
 
 
-def setup_cost(name: str, speeds: dict, sizes: dict) -> dict:
-    """Bytes, CPU microseconds and extra round trips for one setup.
+def pair_cost(kem: str, sig: str, speeds: dict, sizes: dict) -> dict:
+    """Bytes, CPU microseconds and extra round trips for any key exchange + certificate signature pair.
 
     CPU per connection: a fresh key exchange (keygen + encaps + decaps), one signature from the
     server, and three verifications by the client (two certificates + the handshake signature).
     """
-    kem, sig = SETUPS[name]
     k, s = speeds[kem], speeds[sig]
     us = sum(k[op]["median_us"] for op in ("keygen", "encaps", "decaps")) + s["sign"]["median_us"] + 3 * s["verify"]["median_us"]
     total = handshake_bytes(sizes[kem]["public_key"], sizes[kem]["ciphertext"],
                             sizes[sig]["public_key"], sizes[sig]["signature"])
     return {"bytes": total, "microseconds": us, "extra_round_trips": extra_round_trips(total)}
+
+
+def setup_cost(name: str, speeds: dict, sizes: dict) -> dict:
+    """pair_cost for one of the three named setups."""
+    return pair_cost(*SETUPS[name], speeds, sizes)
