@@ -18,12 +18,37 @@ sys.path.insert(0, str(HERE))
 import plots  # noqa: E402
 from bench import make_runner, measure_speed, openssl_version, preflight  # noqa: E402
 from handshake import BUDGET, SETUPS, setup_cost  # noqa: E402
-from judge import matters  # noqa: E402
+from judge import BYTES_LIMIT, CPU_LIMIT_US, matters  # noqa: E402
 from sizes import measure_sizes  # noqa: E402
 
 from lab.track import DEFAULT_DB, log_run  # noqa: E402
 
 EXPERIMENT = HERE.name
+
+# What the interactive page lets visitors pick. ECDH P-256 is left out: the run only measured its
+# `derive` step, so a whole-handshake CPU figure for it would have to be invented.
+KEMS = ["X25519", "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024", "X25519MLKEM768"]
+SIGS = ["Ed25519", "ECDSA P-256", "RSA-2048", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
+
+
+def export_for_browser(metrics: dict, out_dir: Path) -> Path:
+    """The numbers the interactive lab page needs, straight from this run (no run id)."""
+    keep = KEMS + SIGS
+    data = {
+        "speeds": {k: metrics["speeds"][k] for k in keep},
+        "sizes": {k: metrics["sizes"][k] for k in keep},
+        "setups": {name: {"kem": SETUPS[name][0], "sig": SETUPS[name][1]}
+                   | {k: c[k] for k in ("bytes", "microseconds", "extra_round_trips")}
+                   for name, c in metrics["setups"].items()},
+        "budget": BUDGET,
+        "matters": {"cpu_limit_us": CPU_LIMIT_US, "bytes_limit": BYTES_LIMIT},
+        "kems": KEMS,
+        "sigs": SIGS,
+    } | {k: metrics[k] for k in ("openssl_version", "cpu", "macos")}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / "results.json"
+    out.write_text(json.dumps(data, indent=2) + "\n")
+    return out
 
 
 def _sig_label(spec: dict) -> bool:
@@ -31,7 +56,7 @@ def _sig_label(spec: dict) -> bool:
 
 
 def main(runner=None, matters_fn=None, results_dir: Path = HERE / "results", db: Path = DEFAULT_DB,
-         repeats: int | None = None) -> dict:
+         repeats: int | None = None, interactive_dir: Path = HERE / "interactive") -> dict:
     config = yaml.safe_load((HERE / "config.yaml").read_text())
     matters_fn = matters_fn or matters
     try:  # fail in a second, not after minutes of benchmarks
@@ -72,6 +97,7 @@ def main(runner=None, matters_fn=None, results_dir: Path = HERE / "results", db:
     results_dir.mkdir(exist_ok=True)
     metrics = {"run_id": run_id, "seconds_taken": seconds_taken, "setups": costs, "speeds": speeds, "sizes": sizes} | machine
     (results_dir / "metrics.json").write_text(json.dumps({"config": run_config, **metrics}, indent=2))
+    export_for_browser(metrics, interactive_dir)
 
     kems = [s["label"] for s in config["speed"] if not _sig_label(s)]
     sigs = [s["label"] for s in config["speed"] if _sig_label(s)]

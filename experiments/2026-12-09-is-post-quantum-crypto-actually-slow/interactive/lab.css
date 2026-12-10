@@ -1,0 +1,73 @@
+/* PQC handshake lab: controls, readouts and charts, in the site's greys and Space Mono.
+   Shared control styles copied from the rocket experiment's lab.css. */
+.lab-sliders { display: grid; gap: 0.7rem; }
+.lab-sliders label { display: grid; grid-template-columns: 7.5rem 1fr 4.8rem; align-items: center; gap: 0.9rem;
+  font: 12px/1 "Space Mono", var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.lab-sliders output { color: var(--fg); text-align: right; letter-spacing: 0.04em; }
+.lab-sliders input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
+.lab-sliders input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: rgba(255, 255, 255, 0.35); }
+.lab-sliders input[type="range"]::-moz-range-track { height: 1px; background: rgba(255, 255, 255, 0.35); }
+.lab-sliders input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -7px;
+  border-radius: 50%; background: var(--bg); border: 1.5px solid var(--fg); }
+.lab-sliders input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--fg); }
+.lab-sliders input[type="range"]:focus-visible { outline: 1px dashed var(--fg); outline-offset: 4px; }
+
+.lab-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0 0.2rem; }
+.lab-btn { font: 11px/1 "Space Mono", var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg);
+  background: transparent; border: 1px solid var(--line); padding: 0.55rem 0.8rem; cursor: pointer; }
+.lab-btn:hover, .lab-btn:focus-visible { border-color: var(--fg); }
+.lab-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+.lab-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem 1rem; margin: 1rem 0 0; }
+.lab-readouts dt { font: 10px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lab-readouts dd { margin: 0.3rem 0 0; font: 13px/1.3 "Space Mono", var(--mono); color: var(--fg); }
+.lab-readouts dd.bad { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+.lab-note { margin: 0.9rem 0 0; font: 11px/1.5 var(--mono); color: var(--muted); max-width: 70ch; }
+
+.lab-fig { margin: 1.6rem 0 2.2rem; }
+.lab-fig figcaption { margin-top: 0.6rem; font: 11px/1.5 var(--mono); color: var(--muted); }
+.lab-chart + .lab-chart { margin-top: 0.6rem; }
+.chart { width: 100%; height: auto; display: block; border: 1px solid var(--line); background: #000; }
+.chart text { fill: var(--muted); font: 11px "Space Mono", ui-monospace, monospace; }
+.chart .axis-label { fill: var(--muted); letter-spacing: 0.06em; }
+.chart .grid { stroke: rgba(255, 255, 255, 0.08); }
+.chart .legend { fill: var(--fg); }
+
+.lab-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1rem; margin: 0.9rem 0 0; }
+.lab-pickers label { display: grid; gap: 0.4rem; font: 10px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lab-pickers select { font: 12px/1 "Space Mono", var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  padding: 0.5rem 0.6rem; border-radius: 0; appearance: none; cursor: pointer; }
+.lab-pickers select:hover, .lab-pickers select:focus-visible { border-color: var(--fg); outline: none; }
+
+.lab-pieces { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.25rem; font: 11px/1.4 "Space Mono", var(--mono); color: var(--muted); }
+.lab-pieces li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 0.2rem; }
+.lab-pieces li b { font-weight: 400; color: var(--fg); }
+.lab-pieces li.pq b::before { content: "▨ "; color: var(--muted); }
+.lab-pieces li.hot { color: var(--fg); }
+.lab-pieces li.over { opacity: 0.7; }
+
+.chart .bar.classical { fill: #d9d9d9; }
+.chart .bar.pq { fill: #6b6b6b; }
+.chart .bar.pick { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.chart .bar.hot { stroke: var(--fg); stroke-width: 1.5; }
+.chart .whisker { stroke: var(--fg); stroke-width: 1; }
+.chart .budget { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 6 4; }
+
+@media (max-width: 900px) {
+  .lab-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-sliders label { grid-template-columns: 6rem 1fr 4.2rem; }
+  .lab-pickers { grid-template-columns: 1fr; }
+}
+
+/* This lab has more controls than the rocket's: keep at least half the stage for the 3D view,
+   let the controls scroll, and fold the piece list away until asked for. */
+@media (min-width: 901px) {
+  .lab-view { min-height: 52%; }
+  .lab-controls { overflow-y: auto; flex: 0 1 auto; }
+}
+.lab-more { margin: 0.9rem 0 0; }
+.lab-more summary { font: 10px/1.3 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.lab-more summary:hover { color: var(--fg); }
+
+/* hover readouts can sit on a light bar: a dark halo keeps them readable */
+.chart .readout { fill: var(--fg); stroke: #000; stroke-width: 3px; paint-order: stroke; }

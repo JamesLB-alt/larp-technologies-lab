@@ -57,7 +57,9 @@ def test_pqc_run_checks_todo_first(tmp_path):
 
 def test_pqc_smoke_run(tmp_path, fake_runner):
     db = tmp_path / "r.db"
-    m = main(runner=fake_runner, matters_fn=lambda us, b: b > 1000, results_dir=tmp_path, db=db, repeats=1)
+    m = main(runner=fake_runner, matters_fn=lambda us, b: b > 1000, results_dir=tmp_path, db=db, repeats=1,
+             interactive_dir=tmp_path / "i")
+    assert json.loads((tmp_path / "i" / "results.json").read_text())["budget"] == 14600
     setups = m["setups"]
     assert set(setups) == {"classical", "hybrid", "post-quantum"}
     assert setups["classical"]["extra_bytes"] == 0 and setups["classical"]["matters"] is False
