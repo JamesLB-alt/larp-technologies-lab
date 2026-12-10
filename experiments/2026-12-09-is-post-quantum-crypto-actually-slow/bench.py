@@ -24,13 +24,31 @@ def make_runner(openssl: str) -> Runner:
         raise RuntimeError(f"OpenSSL not found at {openssl!r} (config.yaml needs an absolute path to the binary)")
 
     def run(args: list[str]) -> str:
-        return subprocess.run([str(path), *args], capture_output=True, text=True, timeout=180, check=True).stdout
+        try:
+            return subprocess.run([str(path), *args], capture_output=True, text=True, timeout=180, check=True).stdout
+        except subprocess.CalledProcessError as e:
+            raise RuntimeError(f"openssl {' '.join(args)} failed: {(e.stderr or '').strip()}") from None
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"openssl {' '.join(args)} took longer than 180 s") from None
 
     return run
 
 
 def openssl_version(runner: Runner) -> str:
     return runner(["version"]).splitlines()[0].strip()
+
+
+def preflight(specs: list[dict], runner: Runner) -> None:
+    """Check, in under a second, that this OpenSSL knows every named KEM / signature algorithm."""
+    missing = []
+    for flag in ("-kem-algorithms", "-signature-algorithms"):
+        wanted = [s for s in specs if flag in s["args"]]
+        if not wanted:
+            continue
+        known = set(re.split(r"[\s,{}]+", runner(["list", flag])))
+        missing += [s["label"] for s in wanted if s["args"][s["args"].index(flag) + 1] not in known]
+    if missing:
+        raise RuntimeError(f"this OpenSSL doesn't support: {', '.join(missing)}")
 
 
 def parse_speed(text: str) -> list[dict]:

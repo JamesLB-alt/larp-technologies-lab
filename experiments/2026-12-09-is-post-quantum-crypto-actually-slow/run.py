@@ -16,7 +16,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
 import plots  # noqa: E402
-from bench import make_runner, measure_speed, openssl_version  # noqa: E402
+from bench import make_runner, measure_speed, openssl_version, preflight  # noqa: E402
 from handshake import BUDGET, SETUPS, setup_cost  # noqa: E402
 from judge import matters  # noqa: E402
 from sizes import measure_sizes  # noqa: E402
@@ -43,12 +43,14 @@ def main(runner=None, matters_fn=None, results_dir: Path = HERE / "results", db:
     started = time.monotonic()
 
     machine = {"openssl_version": openssl_version(runner), "cpu": platform.machine(), "macos": platform.mac_ver()[0]}
+    # Quick checks first, so a missing algorithm fails in a second, not after minutes of benchmarks.
+    preflight(config["speed"], runner)
+    print("measuring sizes...", flush=True)
+    sizes = measure_sizes(runner)
     speeds = {}
     for spec in config["speed"]:
         print(f"benchmarking {spec['label']} ({repeats}x)...", flush=True)
         speeds[spec["label"]] = measure_speed(spec, repeats, config["seconds"], runner)
-    print("measuring sizes...", flush=True)
-    sizes = measure_sizes(runner)
 
     costs = {name: setup_cost(name, speeds, sizes) for name in SETUPS}
     base = costs["classical"]

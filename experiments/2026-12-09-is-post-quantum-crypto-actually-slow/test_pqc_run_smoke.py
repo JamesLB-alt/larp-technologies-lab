@@ -69,3 +69,19 @@ def test_pqc_smoke_run(tmp_path, fake_runner):
     assert saved["setups"] == setups and saved["config"]["repeats"] == 1
     assert len(list_runs(db=db)) == 1
     assert not [p for p in tmp_path.rglob("*") if p.suffix in (".pem", ".der", ".bin", ".sig", ".ct", ".ss")]
+
+
+def test_pqc_size_failure_happens_before_any_benchmark(tmp_path):
+    calls = []
+
+    def runner(args):
+        calls.append(args[0])
+        if args[0] == "list":
+            return "  ML-KEM-512 ML-KEM-768 ML-KEM-1024 X25519 X25519MLKEM768 ML-DSA-44 ML-DSA-65 ML-DSA-87\n"
+        if args[0] == "version":
+            return "OpenSSL 9.9.9\n"
+        raise RuntimeError("openssl genpkey failed: boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        main(runner=runner, matters_fn=lambda us, b: False, results_dir=tmp_path, db=tmp_path / "r.db", repeats=1)
+    assert "speed" not in calls  # nothing slow ran before the quick checks

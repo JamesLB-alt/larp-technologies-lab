@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from bench import make_runner, measure_speed, openssl_version, parse_speed
+from bench import make_runner, measure_speed, openssl_version, parse_speed, preflight
 
 OPENSSL = "/opt/homebrew/bin/openssl"
 needs_openssl = pytest.mark.skipif(not Path(OPENSSL).exists(), reason="needs Homebrew OpenSSL")
@@ -86,3 +86,38 @@ def test_pqc_real_openssl_has_ml_kem():
     spec = {"label": "ML-KEM-512", "args": ["-kem-algorithms", "ML-KEM-512"], "row": "ML-KEM-512"}
     r = measure_speed(spec, 1, 1, make_runner(OPENSSL))
     assert set(r) == {"keygen", "encaps", "decaps"} and all(v["median_us"] > 0 for v in r.values())
+
+
+@needs_openssl
+def test_pqc_unsupported_algorithm_error_names_it():
+    spec = {"label": "NOPE-KEM", "args": ["-kem-algorithms", "NOPE-KEM"], "row": "NOPE-KEM"}
+    with pytest.raises(RuntimeError, match=r"NOPE-KEM(.|\n)*Unknown algorithm"):
+        measure_speed(spec, 1, 1, make_runner(OPENSSL))
+
+
+KEM_LIST = "  { 2.16.840.1.101.3.4.4.2, id-alg-ml-kem-768, ML-KEM-768, MLKEM768 } @ default\n  X25519MLKEM768 @ default\n"
+SIG_LIST = "  { 2.16.840.1.101.3.4.3.17, id-ml-dsa-44, ML-DSA-44, MLDSA44 } @ default\n"
+SPECS = [{"label": "ML-KEM-768", "args": ["-kem-algorithms", "ML-KEM-768"], "row": "ML-KEM-768"},
+         {"label": "X25519MLKEM768", "args": ["-kem-algorithms", "X25519MLKEM768"], "row": "X25519MLKEM768"},
+         {"label": "ML-DSA-44", "args": ["-signature-algorithms", "ML-DSA-44"], "row": "ML-DSA-44"},
+         {"label": "Ed25519", "args": ["ed25519"], "row": "253 bits EC (Ed25519)"}]
+
+
+def _lists(kem=KEM_LIST, sig=SIG_LIST):
+    return lambda a: {"-kem-algorithms": kem, "-signature-algorithms": sig}[a[1]]
+
+
+def test_pqc_preflight_passes_when_all_listed():
+    preflight(SPECS, _lists())
+
+
+def test_pqc_preflight_names_every_missing_algorithm():
+    with pytest.raises(RuntimeError, match="ML-KEM-768.*ML-DSA-44|ML-DSA-44.*ML-KEM-768"):
+        preflight(SPECS, _lists(kem="  X25519MLKEM768 @ default\n", sig=""))
+
+
+@needs_openssl
+def test_pqc_real_openssl_supports_the_config():
+    import yaml
+    config = yaml.safe_load((Path(__file__).parent / "config.yaml").read_text())
+    preflight(config["speed"], make_runner(OPENSSL))
